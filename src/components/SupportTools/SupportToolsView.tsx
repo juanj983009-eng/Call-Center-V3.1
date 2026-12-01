@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   XCircle,
   ShieldCheck,
-  HeartPulse,
   Minus,
   Plus
 } from 'lucide-react';
@@ -1019,120 +1018,168 @@ export const SupportToolsView: React.FC = () => {
       </section>
 
       {/* ===================================================================== */}
-      {/* BLOQUE 3: COMPARATIVA DE MODALIDADES DE SEGURO Y ASISTENCIA MÓVIL     */}
+      {/* BLOQUE 3: COMPARATIVA OFICIAL PROTEGE TU EQUIPO (ESTÁNDAR VS. MAX)    */}
       {/* ===================================================================== */}
       <section className="bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden">
         <div className="bg-slate-50/80 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#DA291C]" />
             <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              COMPARATIVA DE MODALIDADES DE SEGURO Y ASISTENCIA MÓVIL
+              COMPARATIVA OFICIAL PROTEGE TU EQUIPO (ESTÁNDAR VS. MAX)
             </h2>
           </div>
-          <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-            Atribución Call Center N0 &amp; Sucursales
+          <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+            Actualizado {supportCatalog.protegeTuEquipo.updatedAt} • {supportCatalog.protegeTuEquipo.administrator}
           </span>
         </div>
 
-        <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch text-xs">
-          {/* Columna 1: Protege tu Equipo (Asurion — Seguro de Terminal) */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-4 shadow-2xs">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
-                    Protege tu Equipo (Asurion — Seguro de Terminal)
-                  </h3>
+        <div className="p-4 space-y-4 text-xs">
+          {/* Comparativa en 2 Columnas: Estándar vs. Max */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+            {/* Tarjeta 1 — Plan Estándar */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3 shadow-2xs">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0" />
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {supportCatalog.protegeTuEquipo.plans.estandar.name}
+                    </h3>
+                  </div>
+                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-200">
+                    {supportCatalog.protegeTuEquipo.plans.estandar.priceRange}
+                  </span>
                 </div>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
-                  ASURION
-                </span>
+
+                <div className="space-y-2 leading-relaxed">
+                  <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2.5 text-slate-800">
+                    <strong className="text-emerald-900 uppercase text-[10px] tracking-wider block mb-0.5">
+                      Cubre
+                    </strong>
+                    <p>{supportCatalog.protegeTuEquipo.plans.estandar.covers}</p>
+                  </div>
+
+                  <div className="bg-red-50/60 border border-red-200 rounded-lg p-2.5 text-slate-800">
+                    <strong className="text-[#DA291C] uppercase text-[10px] tracking-wider block mb-0.5">
+                      No cubre
+                    </strong>
+                    <p>{supportCatalog.protegeTuEquipo.plans.estandar.notCovers}</p>
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-2 text-slate-700 leading-relaxed">
-                <p>
-                  <strong className="text-slate-900">Cobertura:</strong> Reposición o reparación de equipo ante siniestros (robo con violencia/hurto o daño accidental según póliza contratada con Asurion; inicia al firmar contrato).
-                </p>
-                <p>
-                  <strong className="text-slate-900">Validación en CRM One:</strong> Revisar historial en{' '}
-                  <span className="font-mono text-[11px] font-semibold text-blue-800">&quot;Reporte Cambios IMEI por Siniestro&quot;</span>.
-                </p>
-                <p>
-                  <strong className="text-slate-900">Baja y Reglas:</strong> Descontratación del seguro gestionable en Call Center (<span className="font-mono text-[11px] font-semibold text-slate-900">CRM One -&gt; Solicitudes Comerciales -&gt; Servicios Adicionales</span>). No cubre garantía técnica ni DOA. <em className="text-slate-600">(Nota: renovación/entrega física de equipo Claro Up sí requiere Sucursal Presencial).</em>
-                </p>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span>Referencia oficial:</span>
+                <span className="font-mono text-blue-700 font-semibold">
+                  {supportCatalog.protegeTuEquipo.plans.estandar.refUrl}
+                </span>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-slate-500">
-                Póliza / deducible: <span className="font-mono">clarochile.cl/personas/protege-tu-equipo</span>
-              </span>
-              <CopyButton
-                textToCopy={`#PROTEGETUEQUIPO #ASURION\n- Servicio: Seguro Protege tu Equipo (Asurion).\n- Gestión: Se revisa componente y/o Reporte Cambios IMEI por Siniestro en CRM One. Se orienta al titular sobre cobertura ante siniestros, deducible directo con Asurion, exclusión de garantía/DOA y condiciones de baja en CRM One / entrega física Claro Up en Sucursal. Titular conforme.`}
-                label="Copiar Nota Protege tu Equipo"
-                copiedLabel="Nota Copiada"
-                variant="primary"
-                size="sm"
-                className="shrink-0"
-              />
+            {/* Tarjeta 2 — Plan Max */}
+            <div className="bg-blue-50/25 border-2 border-blue-200 rounded-xl p-4 flex flex-col justify-between gap-3 shadow-2xs">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-2.5">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {supportCatalog.protegeTuEquipo.plans.max.name}
+                    </h3>
+                  </div>
+                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-blue-900 text-white">
+                    {supportCatalog.protegeTuEquipo.plans.max.priceRange}
+                  </span>
+                </div>
+
+                <div className="space-y-2 leading-relaxed">
+                  <div className="bg-emerald-50/80 border border-emerald-300 rounded-lg p-2.5 text-slate-800">
+                    <strong className="text-emerald-900 uppercase text-[10px] tracking-wider block mb-0.5">
+                      Cubre
+                    </strong>
+                    <p>
+                      Todo lo del Plan Estándar (daño físico + falla eléctrica/mecánica post-garantía){' '}
+                      <strong className="text-emerald-950">+ Robo y Hurto</strong>.
+                    </p>
+                  </div>
+
+                  <div className="bg-red-50/60 border border-red-200 rounded-lg p-2.5 text-slate-800">
+                    <strong className="text-[#DA291C] uppercase text-[10px] tracking-wider block mb-0.5">
+                      No cubre
+                    </strong>
+                    <p>{supportCatalog.protegeTuEquipo.plans.max.notCovers}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-blue-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span>Referencia oficial:</span>
+                <span className="font-mono text-blue-700 font-semibold">
+                  {supportCatalog.protegeTuEquipo.plans.max.refUrl}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Columna 2: Asistencia de Mascotas (Serviclick — SVA Móvil) */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-4 shadow-2xs">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <HeartPulse className="w-4 h-4 text-[#DA291C] shrink-0" />
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
-                    Asistencia de Mascotas (Serviclick — SVA Móvil)
-                  </h3>
-                </div>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-50 text-[#DA291C] border border-red-200">
-                  SERVICLICK SVA
+          {/* Barra Inferior de Reglas Operativas + 2 Botones CRM One */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px]">
+              <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5">
+                <span className="font-bold uppercase tracking-wider text-slate-900 text-[10px] block">
+                  Prima
                 </span>
+                <p className="text-slate-700 leading-snug">
+                  {supportCatalog.protegeTuEquipo.rules.prima}
+                </p>
               </div>
 
-              <div className="space-y-2.5 text-slate-700 leading-relaxed">
-                <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-                  <div className="flex items-center justify-between mb-1">
-                    <strong className="text-slate-900">Versión Estándar</strong>
-                    <span className="font-mono font-bold text-slate-900">$3.990/mes IVA inc.</span>
-                  </div>
-                  <p className="text-[11px] text-slate-600">
-                    Urgencias (UF 10), Exámenes (UF 5), Consultas (UF 5), Vacunas (UF 3), Desparasitación (UF 7). Carencia 24 hrs.
-                  </p>
-                </div>
+              <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5">
+                <span className="font-bold uppercase tracking-wider text-slate-900 text-[10px] block">
+                  Requisitos
+                </span>
+                <p className="text-slate-700 leading-snug">
+                  {supportCatalog.protegeTuEquipo.rules.requisitos}
+                </p>
+              </div>
 
-                <div className="bg-blue-50/60 border border-blue-200 rounded-lg p-2.5">
-                  <div className="flex items-center justify-between mb-1">
-                    <strong className="text-blue-950">Versión Premium</strong>
-                    <span className="font-mono font-bold text-blue-900">$9.990/mes IVA inc.</span>
-                  </div>
-                  <p className="text-[11px] text-slate-700">
-                    Todo lo Estándar + Hospitalización (UF 15), Especialidades (UF 5), Procedimientos (UF 5), Baño/Peluquería (UF 3) y Cremación (UF 4).
-                  </p>
-                </div>
+              <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5">
+                <span className="font-bold uppercase tracking-wider text-slate-900 text-[10px] block">
+                  Activación
+                </span>
+                <p className="text-slate-700 leading-snug">
+                  {supportCatalog.protegeTuEquipo.rules.activacion}
+                </p>
+              </div>
 
-                <p>
-                  <strong className="text-slate-900">Baja:</strong> FPV (pérdida de cobertura en máx. 1 día hábil; no derivar a Serviclick por cobros/bajas).
+              <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5">
+                <span className="font-bold uppercase tracking-wider text-[#DA291C] text-[10px] block">
+                  Baja
+                </span>
+                <p className="text-slate-700 leading-snug">
+                  Solo Titular vía <strong className="text-slate-900">CRM One</strong> (CAC / Call Center) o Canales Digitales.
                 </p>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] text-slate-500">
-                Carencia inicial: 24 horas desde contratación
+                Validación siniestros: CRM One -&gt; <span className="font-mono font-semibold text-slate-700">Reporte Cambios IMEI por Siniestro</span>
               </span>
-              <CopyButton
-                textToCopy={`#ASISTENCIAMASCOTAS #SERVICLICK\n- Servicio: Asistencia de Mascotas Serviclick (Estándar $3.990 / Premium $9.990).\n- Gestión: Se informa cobertura veterinaria vigente, carencia de 24 hrs y canal de baja directa en FPV (pérdida de cobertura en máx. 1 día hábil, sin derivar a Serviclick por cobros o bajas). Titular conforme.`}
-                label="Copiar Nota Asistencia Mascotas"
-                copiedLabel="Nota Copiada"
-                variant="secondary"
-                size="sm"
-                className="shrink-0"
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <CopyButton
+                  textToCopy={`#PROTEGETUEQUIPO #ASURION #INFOCOOBERTURA\n- Planes: Plan Estándar ($2.500 a $12.000/mes: daño físico y falla eléctrica/mecánica post-garantía) / Plan Max ($4.000 a $15.500/mes: Estándar + Robo y Hurto).\n- Exclusiones: Ninguno de los planes cubre pérdida, extravío o desaparición misteriosa, daño cosmético ni uso abusivo.\n- Condiciones: Prima calculada sobre precio prepago del equipo; exclusivo Titular Personas Postpago sin deuda. Titular informado.`}
+                  label="Copiar Nota Info Planes (Estándar/Max)"
+                  copiedLabel="Nota Copiada"
+                  variant="secondary"
+                  size="sm"
+                />
+                <CopyButton
+                  textToCopy={`#BAJASEGURO #PROTEGETUEQUIPO #CRMONE\n- Solicitud: Titular solicita baja del seguro Protege tu Equipo (Asurion).\n- Gestión: Validada titularidad, se cursa descontratación del servicio adicional en CRM One. Se informa al cliente pérdida inmediata de cobertura y cobro proporcional por días activos hasta la fecha de baja. Titular conforme.`}
+                  label="Copiar Nota Baja Seguro (CRM One)"
+                  copiedLabel="Nota Copiada"
+                  variant="primary"
+                  size="sm"
+                />
+              </div>
             </div>
           </div>
         </div>
