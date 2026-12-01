@@ -494,10 +494,10 @@ export const SupportToolsView: React.FC = () => {
 
   return (
     <div className="space-y-4 w-full">
-      {/* Cabecera unificada con el resto de módulos */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200/80 px-3.5 py-2.5 rounded-xl shadow-sm">
+      {/* Banner superior del módulo (igual a Gigas) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 border-t-[3px] border-t-blue-600 px-3.5 py-2.5 rounded-xl shadow-sm">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center text-[#DA291C]">
+          <div className="w-7 h-7 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700">
             <Calculator className="w-4 h-4" />
           </div>
           <div>
@@ -529,20 +529,20 @@ export const SupportToolsView: React.FC = () => {
       {/* ===================================================================== */}
       {/* BLOQUE 1: CALCULADORA DE CRÉDITO E IMPUGNACIÓN POR DÍAS (REGLA DE 3)  */}
       {/* ===================================================================== */}
-      <section className="bg-white border border-slate-200/80 rounded-xl shadow-sm overflow-hidden">
-        <div className="bg-slate-50 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-[#0F172A] text-white px-5 py-3.5 rounded-t-xl flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Calculator className="w-4 h-4 text-[#DA291C]" />
-            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-              CALCULADORA DE CRÉDITO E IMPUGNACIÓN POR DÍAS (REGLA DE 3)
+            <Calculator className="w-4 h-4 text-blue-400" />
+            <h2 className="text-xs font-bold uppercase tracking-wider">
+              1. CALCULADORA DE CRÉDITO E IMPUGNACIÓN POR DÍAS (REGLA DE 3)
             </h2>
           </div>
-          <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">
-            Tope Nota de Crédito en Línea: $7.000 CLP
+          <span className="bg-slate-800/90 text-slate-200 border border-slate-700 text-xs font-mono px-2.5 py-1 rounded-md">
+            Tope NC en Línea: $7.000
           </span>
         </div>
 
-        <div className="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="bg-white rounded-b-xl border-x border-b border-slate-200 p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           {/* Columna Izquierda: Inputs de Cálculo (lg:col-span-6) */}
           <div className="lg:col-span-6 space-y-3.5 text-xs">
             {/* Tipo de Cálculo: Control Segmentado Claro */}
@@ -815,17 +815,20 @@ export const SupportToolsView: React.FC = () => {
       {/* ===================================================================== */}
       {/* BLOQUE 2: DIRECTORIO DE PAÍSES ROAMING (51) Y LDI CARRIER 171 (17)    */}
       {/* ===================================================================== */}
-      <section className="bg-white border border-slate-200/80 rounded-xl shadow-sm overflow-hidden">
-        <div className="bg-slate-50 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <section className="rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-[#0F172A] text-white px-5 py-3.5 rounded-t-xl flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-[#DA291C]" />
-            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-              BUSCADOR DE COBERTURA ROAMING ({supportCatalog.roaming.totalCountries} PAÍSES) Y LDI CARRIER {supportCatalog.ldi.carrier} ({supportCatalog.ldi.totalCountries} PAÍSES)
+            <Globe className="w-4 h-4 text-blue-400" />
+            <h2 className="text-xs font-bold uppercase tracking-wider">
+              2. BUSCADOR DE COBERTURA ROAMING (51 PAÍSES) Y LDI CARRIER 171
             </h2>
           </div>
+          <span className="bg-blue-950 text-blue-200 border border-blue-800/60 text-xs font-mono px-2.5 py-1 rounded-md">
+            Tarifa Local ARG / BRA
+          </span>
         </div>
 
-        <div className="p-4 space-y-4">
+        <div className="bg-white rounded-b-xl border-x border-b border-slate-200 p-5 space-y-4">
           {/* Input de búsqueda + Barra de Accesos Rápidos */}
           <div className="space-y-1.5">
             <div className="relative">
@@ -1165,20 +1168,20 @@ export const SupportToolsView: React.FC = () => {
       {/* ===================================================================== */}
       {/* BLOQUE 3: COMPARATIVA OFICIAL PROTEGE TU EQUIPO (ESTÁNDAR VS. MAX)    */}
       {/* ===================================================================== */}
-      <section className="bg-white border border-slate-200/80 rounded-xl shadow-sm overflow-hidden">
-        <div className="bg-slate-50 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-[#0F172A] text-white px-5 py-3.5 rounded-t-xl flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#DA291C]" />
-            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-              COMPARATIVA OFICIAL PROTEGE TU EQUIPO (ESTÁNDAR VS. MAX)
+            <ShieldCheck className="w-4 h-4 text-blue-400" />
+            <h2 className="text-xs font-bold uppercase tracking-wider">
+              3. COMPARATIVA OFICIAL PROTEGE TU EQUIPO (ESTÁNDAR VS. MAX)
             </h2>
           </div>
-          <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">
+          <span className="bg-slate-800/90 text-slate-200 border border-slate-700 text-xs font-mono px-2.5 py-1 rounded-md">
             Actualizado {supportCatalog.protegeTuEquipo.updatedAt} • {supportCatalog.protegeTuEquipo.administrator}
           </span>
         </div>
 
-        <div className="p-4 space-y-4 text-xs">
+        <div className="bg-white rounded-b-xl border-x border-b border-slate-200 p-5 space-y-4 text-xs">
           {/* Comparativa Escaneable por Checklist (2 Tarjetas Clicables) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
             {/* Tarjeta 1 — Plan Estándar */}
