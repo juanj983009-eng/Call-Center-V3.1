@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import supportCatalog from '../../data/supportCatalog.json';
 import { CopyButton } from '../common/CopyButton';
 import {
@@ -129,21 +129,42 @@ const LDI_NORMALIZED_SET = new Set(
   supportCatalog.ldi.countries.map(c => normalizeText(c))
 );
 
-const QUICK_CHIPS = [
-  { label: 'Argentina', query: 'Argentina' },
-  { label: 'Brasil', query: 'Brasil' },
-  { label: 'Estados Unidos', query: 'Estados Unidos' },
-  { label: 'España', query: 'España' },
-  { label: 'Perú', query: 'Perú' },
-  { label: 'República Dominicana', query: 'República Dominicana' },
-  { label: 'Bolivia (No incluido)', query: 'Bolivia' }
+const COVERED_QUICK_CHIPS = [
+  'Argentina',
+  'Brasil',
+  'Estados Unidos',
+  'España',
+  'Perú',
+  'República Dominicana'
 ];
+
+type RoamingPlanTierId = '250-500' | '800' | '1000-libre';
+
+interface RoamingPlanTier {
+  id: RoamingPlanTierId;
+  label: string;
+  quota: string;
+}
+
+const ROAMING_PLAN_TIERS: RoamingPlanTier[] = [
+  { id: '250-500', label: '250 / 500 GB', quota: '2 GB + 40 min' },
+  { id: '800', label: '800 GB', quota: '3 GB + 60 min' },
+  { id: '1000-libre', label: '1.000 GB / Libre', quota: '5 GB + 100 min' }
+];
+
+type CountryGridFilter = 'all' | 'ldi' | 'local';
+
+const CONTINENT_TOP_TIER = ['América', 'Europa'] as const;
+const CONTINENT_BOTTOM_TIER = ['Asia', 'Oceanía', 'África'] as const;
 
 export const SupportToolsView: React.FC = () => {
   // --- Bloque 1: Buscador Roaming & LDI ---
   const [countryQuery, setCountryQuery] = useState('');
   const [selectedOverrideCountry, setSelectedOverrideCountry] = useState<string | null>(null);
-  const [showAllCountries, setShowAllCountries] = useState(false);
+  const [selectedPlanTierId, setSelectedPlanTierId] = useState<RoamingPlanTierId>('800');
+  const [countryGridFilter, setCountryGridFilter] = useState<CountryGridFilter>('all');
+  const [showAllCountries, setShowAllCountries] = useState(true);
+  const resultCardRef = useRef<HTMLDivElement | null>(null);
 
   // --- Bloque 2: Asistente SDESK & Georeferenciador ---
   const [requestType, setRequestType] = useState<string>(supportCatalog.sdesk.requestTypes[0]);
@@ -160,6 +181,11 @@ export const SupportToolsView: React.FC = () => {
   const [checkCrossTest, setCheckCrossTest] = useState(false);
   const [checkLowSpeed, setCheckLowSpeed] = useState(false);
   const [checkSimChange, setCheckSimChange] = useState(false);
+
+  const activePlanTier = useMemo(
+    () => ROAMING_PLAN_TIERS.find(t => t.id === selectedPlanTierId) || ROAMING_PLAN_TIERS[1],
+    [selectedPlanTierId]
+  );
 
   // Lookup logic for Roaming & LDI
   const searchResult = useMemo(() => {
@@ -186,7 +212,6 @@ export const SupportToolsView: React.FC = () => {
     if (aliasTarget) {
       const exactAlias = ALL_ROAMING_COUNTRIES.find(c => c.name === aliasTarget);
       if (exactAlias) {
-        // Special case for +1: also suggest Canadá
         const suggestions =
           norm === '+1'
             ? ALL_ROAMING_COUNTRIES.filter(
@@ -258,7 +283,7 @@ export const SupportToolsView: React.FC = () => {
     const roamingCoverageText = searchResult.isLocalRate
       ? 'Acuerdo Tarifa Local ARG-BRA (descuenta directo del plan nacional)'
       : searchResult.isRoaming
-      ? 'Incluido en 51 países (2/3/5 GB según plan)'
+      ? `Incluido en 51 países (Plan ${activePlanTier.label}: ${activePlanTier.quota})`
       : 'No incluido - requiere bolsa Roaming';
 
     const ldiCoverageText = searchResult.isLdi
@@ -272,7 +297,17 @@ export const SupportToolsView: React.FC = () => {
       `- Cobertura LDI Carrier 171: ${ldiCoverageText}`,
       '- Gestión: Se informa al titular condiciones de uso en el extranjero, activación de itinerancia de datos y reglas de tarificación vigentes. Titular conforme.'
     ].join('\n');
-  }, [searchResult]);
+  }, [searchResult, activePlanTier]);
+
+  const handleSelectCountryFromList = (countryName: string, scrollToResult = false) => {
+    setCountryQuery(countryName);
+    setSelectedOverrideCountry(countryName);
+    if (scrollToResult) {
+      requestAnimationFrame(() => {
+        resultCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+  };
 
   // Build structured SDESK output
   const sdeskOutput = useMemo(() => {
@@ -327,6 +362,7 @@ export const SupportToolsView: React.FC = () => {
   const handleResetAll = () => {
     setCountryQuery('');
     setSelectedOverrideCountry(null);
+    setCountryGridFilter('all');
     setRequestType(supportCatalog.sdesk.requestTypes[0]);
     setRut('');
     setPcs('');
@@ -341,6 +377,68 @@ export const SupportToolsView: React.FC = () => {
     setCheckLowSpeed(false);
     setCheckSimChange(false);
   };
+
+  const renderContinentCard = (continentName: string) => {
+    const countries =
+      supportCatalog.roaming.continents[
+        continentName as keyof typeof supportCatalog.roaming.continents
+      ] || [];
+
+    return (
+      <div
+        key={continentName}
+        className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5 flex flex-col"
+      >
+        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <span className="text-xs font-bold text-slate-900">{continentName}</span>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold border border-slate-200">
+            {countries.length}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {countries.map(c => {
+            const isLocal = supportCatalog.roaming.localRateCountries.includes(c);
+            const isLdi = supportCatalog.ldi.countries.includes(c);
+            const isSelected = searchResult?.matchedCountry?.name === c;
+
+            const matchesFilter =
+              countryGridFilter === 'all' ||
+              (countryGridFilter === 'ldi' && isLdi) ||
+              (countryGridFilter === 'local' && isLocal);
+
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => handleSelectCountryFromList(c, true)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition cursor-pointer active:scale-[0.98] ${
+                  isSelected
+                    ? 'bg-slate-900 text-white border-slate-900 font-bold shadow-xs'
+                    : isLocal
+                    ? 'bg-emerald-50 text-emerald-900 border-emerald-400 hover:bg-emerald-100 font-bold'
+                    : isLdi
+                    ? 'bg-blue-50 text-blue-900 border-blue-300 hover:bg-blue-100'
+                    : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                } ${!matchesFilter ? 'opacity-35' : 'opacity-100'}`}
+                title={
+                  isLocal
+                    ? 'Roaming Tarifa Local + LDI 171'
+                    : isLdi
+                    ? 'Roaming + LDI 171'
+                    : 'Solo Roaming'
+                }
+              >
+                {c}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const activeNormalizedQuery = normalizeText(countryQuery);
 
   return (
     <div className="space-y-4 w-full">
@@ -393,13 +491,13 @@ export const SupportToolsView: React.FC = () => {
             onClick={() => setShowAllCountries(prev => !prev)}
             className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer"
           >
-            <span>{showAllCountries ? 'Ocultar listado completo' : 'Ver 51 países por continente'}</span>
+            <span>{showAllCountries ? 'Ocultar listado (51)' : 'Ver listado (51)'}</span>
             {showAllCountries ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
 
-        <div className="p-4 space-y-3.5">
-          {/* Input de búsqueda + Chips rápidos */}
+        <div className="p-4 space-y-4">
+          {/* Input de búsqueda + Barra de Accesos Rápidos Refinada */}
           <div className="space-y-2.5">
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
@@ -415,28 +513,49 @@ export const SupportToolsView: React.FC = () => {
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-500 mr-1">Accesos rápidos:</span>
-              {QUICK_CHIPS.map(chip => {
-                const isNonCovered = chip.query === 'Bolivia';
-                return (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    onClick={() => {
-                      setCountryQuery(chip.query);
-                      setSelectedOverrideCountry(isNonCovered ? null : chip.query);
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
-                      isNonCovered
-                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'
-                        : 'bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border-slate-200'
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              {/* Izquierda: Destinos frecuentes cubiertos */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-slate-500 mr-1">
+                  Destinos frecuentes:
+                </span>
+                {COVERED_QUICK_CHIPS.map(country => {
+                  const isActive =
+                    searchResult?.matchedCountry?.name === country ||
+                    activeNormalizedQuery === normalizeText(country);
+
+                  return (
+                    <button
+                      key={country}
+                      type="button"
+                      onClick={() => handleSelectCountryFromList(country, false)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer active:scale-[0.98] ${
+                        isActive
+                          ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                          : 'bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border-slate-200'
+                      }`}
+                    >
+                      {country}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Derecha: Botón de prueba No Cubierto */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCountryQuery('Bolivia');
+                  setSelectedOverrideCountry(null);
+                }}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-dashed transition cursor-pointer active:scale-[0.98] ${
+                  activeNormalizedQuery === 'bolivia' || activeNormalizedQuery === '+591'
+                    ? 'bg-[#DA291C] text-white border-[#DA291C] shadow-xs'
+                    : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-400'
+                }`}
+              >
+                Probar No Cubierto (Bolivia)
+              </button>
             </div>
           </div>
 
@@ -461,13 +580,14 @@ export const SupportToolsView: React.FC = () => {
             </div>
           )}
 
-          {/* Tarjeta de Resultado Inmediato o 3 Tarjetas de Referencia Rápida */}
-          {searchResult ? (
+          {/* Tarjeta de Resultado Inmediato (cuando hay búsqueda activa) */}
+          {searchResult && (
             <div
-              className={`border rounded-xl p-4 space-y-3 ${
+              ref={resultCardRef}
+              className={`border-2 rounded-xl p-4 space-y-3 ${
                 searchResult.isRoaming
-                  ? 'bg-slate-50 border-slate-200'
-                  : 'bg-red-50/50 border-red-200'
+                  ? 'bg-slate-50 border-slate-300'
+                  : 'bg-red-50/50 border-red-300'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
@@ -485,7 +605,6 @@ export const SupportToolsView: React.FC = () => {
                   </h3>
                 </div>
 
-                {/* Botón de Acción Directa hacia CRM One */}
                 <CopyButton
                   textToCopy={roamingCrmNote}
                   label="Copiar Nota Consulta Roaming/LDI"
@@ -494,12 +613,14 @@ export const SupportToolsView: React.FC = () => {
                 />
               </div>
 
-              {/* Estado Roaming y Estado LDI */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {searchResult.isRoaming ? (
-                  <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-emerald-800">
+                  <div className="bg-emerald-50 border border-emerald-300 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-emerald-900">
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
-                    <span>INCLUIDO EN ROAMING (2/3/5 GB según plan)</span>
+                    <span>
+                      INCLUIDO EN ROAMING — Plan {activePlanTier.label}:{' '}
+                      <span className="font-mono">{activePlanTier.quota}</span>
+                    </span>
                   </div>
                 ) : (
                   <div className="bg-amber-50 border border-amber-300 rounded-lg px-3.5 py-2.5 flex items-start gap-2 text-xs font-bold text-amber-950">
@@ -509,7 +630,7 @@ export const SupportToolsView: React.FC = () => {
                 )}
 
                 {searchResult.isLdi ? (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-blue-800">
+                  <div className="bg-blue-50 border border-blue-300 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-blue-900">
                     <PhoneCall className="w-4 h-4 shrink-0 text-blue-700" />
                     <span>INCLUIDO EN MINUTOS LDI 171</span>
                   </div>
@@ -533,114 +654,156 @@ export const SupportToolsView: React.FC = () => {
                   </div>
                 </div>
               )}
-
-              {/* Regla de marcación LDI Carrier 171 */}
-              <div className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="text-slate-700">
-                  <span className="font-bold text-slate-900">Marcación LDI Carrier 171: </span>
-                  <span className="font-mono text-blue-800 font-semibold">
-                    171 + 0 + Código País + Código Ciudad + Teléfono
-                  </span>
-                </div>
-                <span className="text-[11px] text-slate-500">
-                  Minutos renovables mensualmente, no acumulables.
-                </span>
-              </div>
-            </div>
-          ) : (
-            /* Grilla compacta de 3 tarjetas informativas en estado vacío */
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
-                  Tarifa Local (ARG / BRA)
-                </span>
-                <p className="text-slate-600 leading-relaxed">
-                  Tráfico descuenta directo del plan nacional (datos, minutos y SMS) sin consumir bolsa Roaming.
-                </p>
-              </div>
-
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
-                  Cuotas Roaming por Plan
-                </span>
-                <p className="text-slate-700 font-mono text-[11px] leading-relaxed">
-                  <strong>250 / 500 GB:</strong> 2 GB + 40 min | <strong>800 GB:</strong> 3 GB + 60 min | <strong>1.000 GB / Libre:</strong> 5 GB + 100 min (en los 51 países).
-                </p>
-              </div>
-
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
-                  Regla LDI Carrier 171
-                </span>
-                <p className="text-slate-600 leading-relaxed">
-                  Discado <span className="font-mono font-semibold text-blue-800">171 + 0 + País + Ciudad + Teléfono</span> hacia 17 países de América (renovables mensualmente, no acumulables).
-                </p>
-              </div>
             </div>
           )}
 
-          {/* Acordeón Desplegable: Listado Completo por Continente */}
+          {/* 3 Tarjetas de Reglas (Escaneables e Interactivas, misma altura) */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch text-xs">
+            {/* Tarjeta 1: Cuotas Roaming por Plan (Interactiva) */}
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+              <div className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
+                  Cuotas Roaming por Plan (Clic para aplicar)
+                </span>
+                <p className="text-[11px] text-slate-500">
+                  Selecciona el plan del cliente para reflejar su cuota exacta en la consulta y nota CRM One.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                {ROAMING_PLAN_TIERS.map(tier => {
+                  const isActiveTier = selectedPlanTierId === tier.id;
+                  return (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      onClick={() => setSelectedPlanTierId(tier.id)}
+                      className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg border text-xs transition cursor-pointer ${
+                        isActiveTier
+                          ? 'bg-slate-900 text-white border-slate-900 font-bold shadow-2xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 font-medium'
+                      }`}
+                    >
+                      <span>{tier.label}</span>
+                      <span
+                        className={`font-mono text-[11px] ${
+                          isActiveTier ? 'text-emerald-300 font-bold' : 'text-blue-700 font-semibold'
+                        }`}
+                      >
+                        {tier.quota}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Tarjeta 2: Acuerdo Tarifa Local (ARG / BRA) */}
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
+                  Acuerdo Tarifa Local (ARG / BRA)
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {supportCatalog.roaming.localRateCountries.map(country => (
+                    <button
+                      key={country}
+                      type="button"
+                      onClick={() => handleSelectCountryFromList(country, true)}
+                      className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 transition cursor-pointer"
+                    >
+                      {country}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-slate-700 leading-relaxed">
+                  No descuenta bolsa Roaming. Trafica directo desde datos, minutos y SMS del plan nacional.
+                </p>
+              </div>
+              <span className="text-[10px] font-mono text-slate-500 border-t border-slate-200 pt-2">
+                Aplica automáticamente al viajar a estos 2 destinos.
+              </span>
+            </div>
+
+            {/* Tarjeta 3: Marcación LDI Carrier 171 (17 Países) */}
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
+                  Marcación LDI Carrier 171 (17 Países)
+                </span>
+                <div className="bg-slate-900 text-white rounded-lg p-2.5 flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-semibold text-blue-200 truncate">
+                    171 + 0 + País + Ciudad + Teléfono
+                  </span>
+                  <CopyButton
+                    textToCopy="171 + 0 + País + Ciudad + Teléfono"
+                    label="Copiar"
+                    variant="secondary"
+                    size="sm"
+                    className="shrink-0"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-600 leading-relaxed border-t border-slate-200 pt-2">
+                Minutos LDI incluidos se renuevan mensualmente (no acumulables).
+              </p>
+            </div>
+          </div>
+
+          {/* Grilla Balanceada e Interactiva de los 51 Países */}
           {showAllCountries && (
             <div className="border border-slate-200 rounded-xl bg-slate-50/70 p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                  Listado Oficial Roaming ({supportCatalog.roaming.totalCountries} países)
+              {/* Cabecera con Filtros Rápidos Interactivos */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 pb-2.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                  LISTADO OFICIAL ROAMING ({supportCatalog.roaming.totalCountries} PAÍSES)
                 </span>
-                <div className="flex items-center gap-3 text-[11px]">
-                  <span className="inline-flex items-center gap-1 text-blue-800 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-blue-600" />
-                    LDI 171 ({supportCatalog.ldi.totalCountries} países)
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-emerald-800 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                    Tarifa Local (ARG/BRA)
-                  </span>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCountryGridFilter('all')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                      countryGridFilter === 'all'
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                    }`}
+                  >
+                    Todos (51)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCountryGridFilter('ldi')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                      countryGridFilter === 'ldi'
+                        ? 'bg-blue-700 text-white border-blue-700'
+                        : 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
+                    }`}
+                  >
+                    Con LDI 171 (17)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCountryGridFilter('local')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                      countryGridFilter === 'local'
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                    }`}
+                  >
+                    Tarifa Local (2)
+                  </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {Object.entries(supportCatalog.roaming.continents).map(([continent, countries]) => (
-                  <div key={continent} className="bg-white border border-slate-200 rounded-lg p-3 space-y-2">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                      <span className="text-xs font-bold text-slate-900">{continent}</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
-                        {countries.length}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {countries.map(c => {
-                        const isLocal = supportCatalog.roaming.localRateCountries.includes(c);
-                        const isLdi = supportCatalog.ldi.countries.includes(c);
-                        return (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => {
-                              setCountryQuery(c);
-                              setSelectedOverrideCountry(c);
-                            }}
-                            className={`px-2 py-0.5 rounded text-[11px] font-medium border transition cursor-pointer ${
-                              isLocal
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300 font-bold'
-                                : isLdi
-                                ? 'bg-blue-50 text-blue-800 border-blue-200'
-                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                            }`}
-                            title={
-                              isLocal
-                                ? 'Roaming Tarifa Local + LDI 171'
-                                : isLdi
-                                ? 'Roaming + LDI 171'
-                                : 'Solo Roaming'
-                            }
-                          >
-                            {c}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+              {/* Nivel Superior: América (19) y Europa (26) en 2 columnas */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {CONTINENT_TOP_TIER.map(renderContinentCard)}
+              </div>
+
+              {/* Nivel Inferior: Asia (5), Oceanía (2) y África (1) en 3 columnas compactas */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {CONTINENT_BOTTOM_TIER.map(renderContinentCard)}
               </div>
             </div>
           )}
