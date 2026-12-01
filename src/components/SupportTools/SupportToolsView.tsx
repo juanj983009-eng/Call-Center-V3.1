@@ -180,6 +180,40 @@ export const SupportToolsView: React.FC = () => {
   const [isDirectoryOpen, setIsDirectoryOpen] = useState(false);
   const resultCardRef = useRef<HTMLDivElement | null>(null);
 
+  // --- Bloque 3: Seguro Protege tu Equipo ---
+  const [selectedInsurancePlan, setSelectedInsurancePlan] = useState<'estandar' | 'max'>('max');
+
+  const insuranceInfoNote = useMemo(() => {
+    if (selectedInsurancePlan === 'estandar') {
+      return [
+        '#PROTEGETUEQUIPO #ASURION #PLANESTANDAR',
+        '- Plan consultado: Plan Estándar ($2.500 – $12.000 / mes).',
+        '- Cobertura: Daño físico (rotura de pantalla, caídas) y falla eléctrica y/o mecánica (post-garantía fabricante).',
+        '- Exclusiones: No cubre robo, hurto, pérdida, extravío, desaparición misteriosa, daño cosmético ni uso abusivo.',
+        '- Referencia: https://www.protegetuequipo.cl/protegetuequipo-cl/estandar/ | Prima sobre precio prepago del equipo. Titular informado.'
+      ].join('\n');
+    }
+    return [
+      '#PROTEGETUEQUIPO #ASURION #PLANMAX',
+      '- Plan consultado: Plan Max ($4.000 – $15.500 / mes).',
+      '- Cobertura: Daño físico (rotura de pantalla, caídas), falla eléctrica y/o mecánica (post-garantía fabricante) + Robo y Hurto.',
+      '- Exclusiones: No cubre pérdida, extravío, desaparición misteriosa, daño cosmético ni uso abusivo.',
+      '- Referencia: https://www.protegetuequipo.cl/protegetuequipo-cl/max/ | Prima sobre precio prepago del equipo. Titular informado.'
+    ].join('\n');
+  }, [selectedInsurancePlan]);
+
+  const insuranceCancelNote =
+    '#BAJASEGURO #PROTEGETUEQUIPO #CRMONE\n- Solicitud: Titular solicita baja del seguro Protege tu Equipo (Asurion).\n- Gestión: Validada titularidad, se cursa descontratación del servicio adicional en CRM One. Se informa al cliente pérdida inmediata de cobertura y cobro proporcional por días activos hasta la fecha de baja. Titular conforme.';
+
+  const handleDumpInsuranceToNotes = () => {
+    try {
+      window.localStorage.setItem('claroconsult_draft_note', insuranceInfoNote);
+    } catch {
+      // Ignora errores de almacenamiento en modo privado
+    }
+    setActiveTab('notas');
+  };
+
   // Cálculo matemático Bloque 1 (Umbral $7.000 CLP)
   const creditCalc = useMemo(() => {
     const cargoFijo = Math.max(0, Number(cargoFijoInput) || 0);
@@ -1145,152 +1179,206 @@ export const SupportToolsView: React.FC = () => {
         </div>
 
         <div className="p-4 space-y-4 text-xs">
-          {/* Comparativa en 2 Columnas: Estándar vs. Max */}
+          {/* Comparativa Escaneable por Checklist (2 Tarjetas Clicables) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
             {/* Tarjeta 1 — Plan Estándar */}
-            <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex flex-col justify-between gap-3">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => setSelectedInsurancePlan('estandar')}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedInsurancePlan('estandar');
+                }
+              }}
+              className={`rounded-xl p-4 flex flex-col justify-between gap-3.5 border transition cursor-pointer ${
+                selectedInsurancePlan === 'estandar'
+                  ? 'bg-white ring-1 ring-[#DA291C] border-[#DA291C] shadow-xs'
+                  : 'bg-white border-slate-200/80 hover:border-slate-300'
+              }`}
+            >
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0" />
-                    <h3 className="text-sm font-bold text-slate-800">
-                      {supportCatalog.protegeTuEquipo.plans.estandar.name}
-                    </h3>
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        selectedInsurancePlan === 'estandar' ? 'bg-[#DA291C]' : 'bg-slate-300'
+                      }`}
+                    />
+                    <h3 className="text-sm font-bold text-slate-800">Plan Estándar</h3>
+                    <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800">
+                      $2.500 – $12.000 / mes
+                    </span>
                   </div>
-                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">
-                    {supportCatalog.protegeTuEquipo.plans.estandar.priceRange}
-                  </span>
+
+                  <CopyButton
+                    textToCopy="https://www.protegetuequipo.cl/protegetuequipo-cl/estandar/"
+                    label="Copiar URL"
+                    variant="ghost"
+                    size="sm"
+                    className="border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                  />
                 </div>
 
-                <div className="space-y-2 leading-relaxed">
-                  <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2.5 text-slate-800">
-                    <strong className="text-emerald-900 uppercase text-[10px] tracking-wider block mb-0.5">
-                      Cubre
-                    </strong>
-                    <p>{supportCatalog.protegeTuEquipo.plans.estandar.covers}</p>
-                  </div>
-
-                  <div className="bg-red-50/60 border border-red-200 rounded-lg p-2.5 text-slate-800">
-                    <strong className="text-[#DA291C] uppercase text-[10px] tracking-wider block mb-0.5">
-                      No cubre
-                    </strong>
-                    <p>{supportCatalog.protegeTuEquipo.plans.estandar.notCovers}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                <span>Referencia oficial:</span>
-                <span className="font-mono text-blue-700 font-semibold">
-                  {supportCatalog.protegeTuEquipo.plans.estandar.refUrl}
-                </span>
+                <ul className="space-y-2 text-xs text-slate-700">
+                  <li className="flex items-start gap-2">
+                    <span className="font-mono font-bold text-emerald-700 shrink-0">[✓]</span>
+                    <span>Daño físico (rotura de pantalla, caídas)</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="font-mono font-bold text-emerald-700 shrink-0">[✓]</span>
+                    <span>Falla eléctrica y/o mecánica (post-garantía fabricante)</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-slate-500">
+                    <span className="font-mono font-bold text-[#DA291C] shrink-0">[✕]</span>
+                    <span>Robo y hurto</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-slate-500">
+                    <span className="font-mono font-bold text-[#DA291C] shrink-0">[✕]</span>
+                    <span>Pérdida, extravío, desaparición misteriosa o daño cosmético</span>
+                  </li>
+                </ul>
               </div>
             </div>
 
             {/* Tarjeta 2 — Plan Max */}
-            <div className="bg-slate-50/60 border border-blue-200 rounded-xl p-4 flex flex-col justify-between gap-3">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => setSelectedInsurancePlan('max')}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedInsurancePlan('max');
+                }
+              }}
+              className={`rounded-xl p-4 flex flex-col justify-between gap-3.5 border transition cursor-pointer ${
+                selectedInsurancePlan === 'max'
+                  ? 'bg-white ring-1 ring-[#DA291C] border-[#DA291C] shadow-xs'
+                  : 'bg-white border-slate-200/80 hover:border-slate-300'
+              }`}
+            >
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
-                    <h3 className="text-sm font-bold text-slate-800">
-                      {supportCatalog.protegeTuEquipo.plans.max.name}
-                    </h3>
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        selectedInsurancePlan === 'max' ? 'bg-[#DA291C]' : 'bg-slate-300'
+                      }`}
+                    />
+                    <h3 className="text-sm font-bold text-slate-800">Plan Max</h3>
+                    <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-red-50 text-[#DA291C] border border-red-200">
+                      $4.000 – $15.500 / mes
+                    </span>
                   </div>
-                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
-                    {supportCatalog.protegeTuEquipo.plans.max.priceRange}
-                  </span>
+
+                  <CopyButton
+                    textToCopy="https://www.protegetuequipo.cl/protegetuequipo-cl/max/"
+                    label="Copiar URL"
+                    variant="ghost"
+                    size="sm"
+                    className="border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                  />
                 </div>
 
-                <div className="space-y-2 leading-relaxed">
-                  <div className="bg-emerald-50/80 border border-emerald-200 rounded-lg p-2.5 text-slate-800">
-                    <strong className="text-emerald-900 uppercase text-[10px] tracking-wider block mb-0.5">
-                      Cubre
-                    </strong>
-                    <p>
-                      Todo lo del Plan Estándar (daño físico + falla eléctrica/mecánica post-garantía){' '}
-                      <strong className="text-emerald-950">+ Robo y Hurto</strong>.
-                    </p>
-                  </div>
-
-                  <div className="bg-red-50/60 border border-red-200 rounded-lg p-2.5 text-slate-800">
-                    <strong className="text-[#DA291C] uppercase text-[10px] tracking-wider block mb-0.5">
-                      No cubre
-                    </strong>
-                    <p>{supportCatalog.protegeTuEquipo.plans.max.notCovers}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-blue-100 flex items-center justify-between text-[11px] text-slate-500">
-                <span>Referencia oficial:</span>
-                <span className="font-mono text-blue-700 font-semibold">
-                  {supportCatalog.protegeTuEquipo.plans.max.refUrl}
-                </span>
+                <ul className="space-y-2 text-xs text-slate-700">
+                  <li className="flex items-start gap-2">
+                    <span className="font-mono font-bold text-emerald-700 shrink-0">[✓]</span>
+                    <span>Daño físico (rotura de pantalla, caídas)</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="font-mono font-bold text-emerald-700 shrink-0">[✓]</span>
+                    <span>Falla eléctrica y/o mecánica (post-garantía fabricante)</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="font-mono font-bold text-emerald-700 shrink-0">[✓]</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <strong className="text-slate-900">Robo y hurto</strong>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        Cobertura exclusiva Max
+                      </span>
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2 text-slate-500">
+                    <span className="font-mono font-bold text-[#DA291C] shrink-0">[✕]</span>
+                    <span>Pérdida, extravío, desaparición misteriosa o daño cosmético</span>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
 
-          {/* Barra Inferior de Reglas Operativas + 2 Botones CRM One */}
-          <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px]">
-              <div className="bg-white border border-slate-200/80 rounded-lg p-2.5 space-y-0.5">
-                <span className="font-bold uppercase tracking-wider text-slate-800 text-[10px] block">
-                  Prima
-                </span>
-                <p className="text-slate-700 leading-snug">
-                  {supportCatalog.protegeTuEquipo.rules.prima}
-                </p>
-              </div>
-
-              <div className="bg-white border border-slate-200/80 rounded-lg p-2.5 space-y-0.5">
-                <span className="font-bold uppercase tracking-wider text-slate-800 text-[10px] block">
-                  Requisitos
-                </span>
-                <p className="text-slate-700 leading-snug">
-                  {supportCatalog.protegeTuEquipo.rules.requisitos}
-                </p>
-              </div>
-
-              <div className="bg-white border border-slate-200/80 rounded-lg p-2.5 space-y-0.5">
-                <span className="font-bold uppercase tracking-wider text-slate-800 text-[10px] block">
-                  Activación
-                </span>
-                <p className="text-slate-700 leading-snug">
-                  {supportCatalog.protegeTuEquipo.rules.activacion}
-                </p>
-              </div>
-
-              <div className="bg-white border border-slate-200/80 rounded-lg p-2.5 space-y-0.5">
-                <span className="font-bold uppercase tracking-wider text-[#DA291C] text-[10px] block">
-                  Baja
-                </span>
-                <p className="text-slate-700 leading-snug">
-                  Solo Titular vía <strong className="text-slate-900">CRM One</strong> (CAC / Call Center) o Canales Digitales.
-                </p>
-              </div>
+          {/* 4 Reglas Operativas en Grilla Directa de 4 Columnas (Sin Doble Borde) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[11px]">
+            <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3 space-y-1">
+              <span className="font-bold uppercase tracking-wider text-slate-800 text-[10px] block">
+                PRIMA
+              </span>
+              <p className="text-slate-700 leading-snug">
+                Calculada sobre precio prepago del equipo (sin subsidios ni descuentos).
+              </p>
             </div>
 
-            <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] text-slate-500">
-                Validación siniestros: CRM One -&gt; <span className="font-mono font-semibold text-slate-700">Reporte Cambios IMEI por Siniestro</span>
+            <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3 space-y-1">
+              <span className="font-bold uppercase tracking-wider text-slate-800 text-[10px] block">
+                REQUISITOS
               </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <CopyButton
-                  textToCopy={`#PROTEGETUEQUIPO #ASURION #INFOCOOBERTURA\n- Planes: Plan Estándar ($2.500 a $12.000/mes: daño físico y falla eléctrica/mecánica post-garantía) / Plan Max ($4.000 a $15.500/mes: Estándar + Robo y Hurto).\n- Exclusiones: Ninguno de los planes cubre pérdida, extravío o desaparición misteriosa, daño cosmético ni uso abusivo.\n- Condiciones: Prima calculada sobre precio prepago del equipo; exclusivo Titular Personas Postpago sin deuda. Titular informado.`}
-                  label="Copiar Nota Info Planes (Estándar/Max)"
-                  copiedLabel="Nota Copiada"
-                  variant="secondary"
-                  size="sm"
-                />
-                <CopyButton
-                  textToCopy={`#BAJASEGURO #PROTEGETUEQUIPO #CRMONE\n- Solicitud: Titular solicita baja del seguro Protege tu Equipo (Asurion).\n- Gestión: Validada titularidad, se cursa descontratación del servicio adicional en CRM One. Se informa al cliente pérdida inmediata de cobertura y cobro proporcional por días activos hasta la fecha de baja. Titular conforme.`}
-                  label="Copiar Nota Baja Seguro (CRM One)"
-                  copiedLabel="Nota Copiada"
-                  variant="primary"
-                  size="sm"
-                />
-              </div>
+              <p className="text-slate-700 leading-snug">
+                Solo Titular, Segmento Personas, Plan Postpago, sin deuda (no aplica Prepago).
+              </p>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3 space-y-1">
+              <span className="font-bold uppercase tracking-wider text-slate-800 text-[10px] block">
+                ACTIVACIÓN
+              </span>
+              <p className="text-slate-700 leading-snug">
+                En recambio vía FPV (CAC/DAC) o hasta 30 días post-compra en CRM One CAC (priorizar huella).
+              </p>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3 space-y-1">
+              <span className="font-bold uppercase tracking-wider text-[#DA291C] text-[10px] block">
+                BAJA
+              </span>
+              <p className="text-slate-700 leading-snug">
+                Solo Titular vía <strong className="text-slate-900">CRM One</strong> (CAC / Call Center) o Canales Digitales.
+              </p>
+            </div>
+          </div>
+
+          {/* Barra Inferior Conectada a CRM One y Pestaña Notas */}
+          <div className="pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-[11px] font-mono text-slate-700 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
+              <strong className="text-slate-900">Siniestros / IMEI:</strong> CRM One -&gt; Reporte Cambios IMEI por Siniestro
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <CopyButton
+                textToCopy={insuranceInfoNote}
+                label={selectedInsurancePlan === 'estandar' ? 'Copiar Info Plan Estándar' : 'Copiar Info Plan Max'}
+                copiedLabel="Nota Copiada"
+                variant="secondary"
+                size="sm"
+              />
+
+              <CopyButton
+                textToCopy={insuranceCancelNote}
+                label="Copiar Nota Baja CRM One"
+                copiedLabel="Nota Copiada"
+                variant="primary"
+                size="sm"
+              />
+
+              <button
+                type="button"
+                onClick={handleDumpInsuranceToNotes}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition cursor-pointer active:scale-[0.98]"
+              >
+                <span>Volcar a Notas</span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+              </button>
             </div>
           </div>
         </div>
