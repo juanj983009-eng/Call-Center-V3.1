@@ -14,8 +14,7 @@ import {
   Wrench,
   MapPin,
   ShieldCheck,
-  Building2,
-  FileWarning
+  Building2
 } from 'lucide-react';
 
 const normalizeText = (value: string): string =>
@@ -1103,27 +1102,32 @@ export const SupportToolsView: React.FC = () => {
         </div>
 
         <div className="p-4 grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch text-xs">
-          {/* Tarjeta 1 — Solicitud de Baja (Seguro / Claro Up) */}
+          {/* Tarjeta 1 — Baja de Seguro Protege tu Equipo (Gestionable en Línea) */}
           <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5 shadow-2xs">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-slate-900 font-bold text-xs">
-                  <Building2 className="w-4 h-4 text-[#DA291C] shrink-0" />
-                  <span>Solicitud de Baja (Seguro / Claro Up)</span>
+                  <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span>Baja de Seguro Protege tu Equipo (En Línea)</span>
                 </div>
               </div>
-              <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-red-50 text-[#DA291C] border border-red-200">
-                SIN ATRIBUCIÓN EN CALL CENTER N0
+              <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300">
+                GESTIONABLE EN CALL CENTER
               </span>
-              <p className="text-slate-700 leading-relaxed">
-                Derivación obligatoria a Sucursal Presencial de Claro Chile (ni N0 ni Canales Digitales cursan bajas de seguros de equipo ni contratos Claro Up).
-              </p>
+              <div className="space-y-1.5 text-slate-700 leading-relaxed">
+                <p>
+                  1. Validar componente activo del seguro en CRM One (<strong className="text-slate-900">Productos Instalados</strong>).
+                </p>
+                <p>
+                  2. Cursar descontratación en CRM One (<span className="font-mono text-[11px] font-semibold text-blue-800">Solicitudes Comerciales -&gt; Servicios Adicionales</span>) / FPV e informar cobro proporcional hasta la fecha de baja.
+                </p>
+              </div>
             </div>
 
             <div className="pt-2.5 border-t border-slate-100">
               <CopyButton
-                textToCopy={`#DERIVACIONSUCURSAL #PROTEGETUEQUIPO\n- Solicitud: Cliente solicita baja de seguro Protege tu Equipo / contrato Claro Up.\n- Gestión: Se informa que la baja o modificación de pólizas de equipo y contratos Claro Up se gestiona exclusivamente de forma presencial en Sucursal Claro con cédula de identidad vigente. Titular informado.`}
-                label="Copiar Nota Derivación Sucursal"
+                textToCopy={`#BAJASEGURO #PROTEGETUEQUIPO\n- Solicitud: Titular solicita dar de baja el seguro opcional Protege tu Equipo (Asurion).\n- Gestión: Se valida titularidad y componente activo en CRM One. Se cursa descontratación del seguro adicional e informa al cliente pérdida de cobertura y cobro proporcional por los días activos hasta la fecha de baja. Titular conforme.`}
+                label="Copiar Nota Baja Seguro"
                 copiedLabel="Nota Copiada"
                 variant="primary"
                 size="sm"
@@ -1149,14 +1153,14 @@ export const SupportToolsView: React.FC = () => {
                   1. Validar cambio de IMEI por siniestro en CRM One -&gt; <strong className="text-slate-900">&quot;Reporte Cambios IMEI por Siniestro&quot;</strong>.
                 </p>
                 <p>
-                  2. Póliza y cálculo de deducible administrados directamente por Asurion (remitir al cliente a su póliza o a <span className="font-mono text-[11px] text-blue-800 font-semibold">clarochile.cl/personas/protege-tu-equipo</span>).
+                  2. Gestión de siniestro y deducible administrados directamente por Asurion (remitir a su póliza o a <span className="font-mono text-[11px] text-blue-800 font-semibold">clarochile.cl/personas/protege-tu-equipo</span>).
                 </p>
               </div>
             </div>
 
             <div className="pt-2.5 border-t border-slate-100">
               <CopyButton
-                textToCopy={`#CONSULTASEGURO #ASURION #IMEI\n- Solicitud: Cliente consulta por cobertura / reposición de equipo Protege tu Equipo (Asurion).\n- Gestión: Se revisa historial en CRM One (Reporte Cambios IMEI por Siniestro) y se orienta al titular sobre gestión de póliza y deducible directamente con Asurion. Titular conforme.`}
+                textToCopy={`#CONSULTASEGURO #ASURION #IMEI\n- Solicitud: Cliente consulta por cobertura / reposición de equipo Protege tu Equipo (Asurion).\n- Gestión: Se revisa historial en CRM One (Reporte Cambios IMEI por Siniestro) y se orienta al titular sobre tramitación de póliza y deducible directamente con Asurion. Titular conforme.`}
                 label="Copiar Nota Consulta Siniestro"
                 copiedLabel="Nota Copiada"
                 variant="secondary"
@@ -1166,32 +1170,32 @@ export const SupportToolsView: React.FC = () => {
             </div>
           </div>
 
-          {/* Tarjeta 3 — Exclusiones y Reglas Claro Up */}
+          {/* Tarjeta 3 — Exclusiones y Diferencia con Claro Up */}
           <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5 shadow-2xs">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-slate-900 font-bold text-xs">
-                  <FileWarning className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Exclusiones y Reglas Claro Up</span>
+                  <Building2 className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>Exclusiones y Diferencia con Claro Up</span>
                 </div>
               </div>
               <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300">
-                RESTRICCIONES DE COBERTURA
+                RESTRICCIONES Y SUCURSAL
               </span>
               <ul className="space-y-1.5 pl-4 list-disc text-slate-700 leading-relaxed">
                 <li>
-                  <strong className="text-slate-900">Garantía / DOA:</strong> No cubre fallas de fábrica ni cambios por servicio técnico de garantía o DOA.
+                  <strong className="text-slate-900">Garantía / DOA:</strong> El seguro no cubre fallas de fábrica ni cambios por servicio técnico de garantía o DOA.
                 </li>
                 <li>
-                  <strong className="text-slate-900">Entrega Claro Up:</strong> Para renovación anticipada, el equipo debe estar 100% funcional, con piezas originales y sin intervenciones de software o personalización.
+                  <strong className="text-slate-900">Contrato Claro Up (Sucursal):</strong> La entrega física o renovación anticipada de equipo en arriendo Claro Up (12 cuotas pagadas, equipo 100% funcional y original) sí se deriva a Sucursal Presencial.
                 </li>
               </ul>
             </div>
 
             <div className="pt-2.5 border-t border-slate-100">
               <CopyButton
-                textToCopy={`#PROTEGETUEQUIPO #CLAROUP\n- Solicitud: Cliente consulta por cobertura de falla técnica / condiciones de entrega Claro Up.\n- Gestión: Se informa que la póliza no cubre garantía técnica ni DOA; para renovación anticipada Claro Up el equipo debe entregarse 100% funcional, con piezas originales y sin intervenciones de software o personalización. Titular informado.`}
-                label="Copiar Nota Exclusión / Claro Up"
+                textToCopy={`#DERIVACIONSUCURSAL #CLAROUP\n- Solicitud: Cliente solicita entrega física / término anticipado o renovación de equipo en arriendo Claro Up.\n- Gestión: Se informa que la recepción física y renovación del terminal Claro Up (12 cuotas pagadas, equipo 100% funcional, piezas originales y sin intervenciones de software/personalización) se realiza exclusivamente de forma presencial en Sucursal Claro. Titular informado.`}
+                label="Copiar Nota Derivación Claro Up"
                 copiedLabel="Nota Copiada"
                 variant="secondary"
                 size="sm"
