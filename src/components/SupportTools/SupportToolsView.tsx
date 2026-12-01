@@ -153,8 +153,7 @@ const ROAMING_PLAN_TIERS: RoamingPlanTier[] = [
 
 type CountryGridFilter = 'all' | 'ldi' | 'local';
 
-const CONTINENT_TOP_TIER = ['América', 'Europa'] as const;
-const CONTINENT_BOTTOM_TIER = ['Asia', 'Oceanía', 'África'] as const;
+const DIRECTORY_CONTINENTS = ['América', 'Europa', 'Asia', 'Oceanía', 'África'] as const;
 
 export const SupportToolsView: React.FC = () => {
   // --- Bloque 1: Buscador Roaming & LDI ---
@@ -377,7 +376,7 @@ export const SupportToolsView: React.FC = () => {
     setCheckSimChange(false);
   };
 
-  const renderContinentCard = (continentName: string) => {
+  const renderContinentRow = (continentName: string) => {
     const countries =
       supportCatalog.roaming.continents[
         continentName as keyof typeof supportCatalog.roaming.continents
@@ -386,16 +385,20 @@ export const SupportToolsView: React.FC = () => {
     return (
       <div
         key={continentName}
-        className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5 flex flex-col"
+        className="py-2.5 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-          <span className="text-xs font-bold text-slate-900">{continentName}</span>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold border border-slate-200">
+        {/* Columna izquierda: Nombre del continente + contador minimalista */}
+        <div className="w-36 shrink-0 flex items-center justify-between sm:justify-start gap-2 pt-1">
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {continentName}
+          </span>
+          <span className="text-[11px] font-mono text-slate-400 font-semibold">
             {countries.length}
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        {/* Columna derecha: Lista fluida de países */}
+        <div className="flex-1 flex flex-wrap gap-1.5">
           {countries.map(c => {
             const isLocal = supportCatalog.roaming.localRateCountries.includes(c);
             const isLdi = supportCatalog.ldi.countries.includes(c);
@@ -406,19 +409,22 @@ export const SupportToolsView: React.FC = () => {
               (countryGridFilter === 'ldi' && isLdi) ||
               (countryGridFilter === 'local' && isLocal);
 
+            let pillClasses = 'bg-slate-100/80 text-slate-700 hover:bg-slate-200/70';
+            if (isLocal) {
+              pillClasses = 'bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100';
+            } else if (isLdi) {
+              pillClasses = 'bg-blue-50/70 text-blue-800 hover:bg-blue-100';
+            }
+
             return (
               <button
                 key={c}
                 type="button"
                 onClick={() => handleSelectCountryFromList(c, true)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition cursor-pointer active:scale-[0.98] ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-slate-900 text-white border-slate-900 font-bold shadow-xs'
-                    : isLocal
-                    ? 'bg-emerald-50 text-emerald-900 border-emerald-400 hover:bg-emerald-100 font-bold'
-                    : isLdi
-                    ? 'bg-blue-50 text-blue-900 border-blue-300 hover:bg-blue-100'
-                    : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                    ? 'ring-2 ring-[#DA291C] bg-white text-slate-900 font-semibold'
+                    : pillClasses
                 } ${!matchesFilter ? 'opacity-35' : 'opacity-100'}`}
                 title={
                   isLocal
@@ -428,7 +434,9 @@ export const SupportToolsView: React.FC = () => {
                     : 'Solo Roaming'
                 }
               >
-                {c}
+                {isLocal && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />}
+                {!isLocal && isLdi && <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />}
+                <span>{c}</span>
               </button>
             );
           })}
@@ -484,15 +492,6 @@ export const SupportToolsView: React.FC = () => {
               BUSCADOR DE COBERTURA ROAMING ({supportCatalog.roaming.totalCountries} PAÍSES) Y LDI CARRIER {supportCatalog.ldi.carrier} ({supportCatalog.ldi.totalCountries} PAÍSES)
             </h2>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setShowAllCountries(prev => !prev)}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer"
-          >
-            <span>{showAllCountries ? 'Ocultar listado (51)' : 'Ver listado (51)'}</span>
-            {showAllCountries ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
         </div>
 
         <div className="p-4 space-y-4">
@@ -749,23 +748,36 @@ export const SupportToolsView: React.FC = () => {
             </div>
           </div>
 
-          {/* Grilla Balanceada e Interactiva de los 51 Países */}
-          {showAllCountries && (
-            <div className="border border-slate-200 rounded-xl bg-slate-50/70 p-4 space-y-3">
-              {/* Cabecera con Filtros Rápidos Interactivos */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 pb-2.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                  LISTADO OFICIAL ROAMING ({supportCatalog.roaming.totalCountries} PAÍSES)
+          {/* Directorio Horizontal Compacto de los 51 Países (Sin cajas anidadas) */}
+          <div className="border-t border-slate-200 pt-4 space-y-2.5">
+            {/* Cabecera limpia con leyenda integrada, filtros segmentados y botón colapsar */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  DIRECTORIO DE COBERTURA ({supportCatalog.roaming.totalCountries} PAÍSES)
                 </span>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center gap-3 text-[11px] text-slate-500 font-medium">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Tarifa Local ARG/BRA
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                    Incluye LDI 171
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg">
                   <button
                     type="button"
                     onClick={() => setCountryGridFilter('all')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
                       countryGridFilter === 'all'
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     Todos (51)
@@ -773,39 +785,44 @@ export const SupportToolsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCountryGridFilter('ldi')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
                       countryGridFilter === 'ldi'
-                        ? 'bg-blue-700 text-white border-blue-700'
-                        : 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
+                        ? 'bg-white text-blue-800 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Con LDI 171 (17)
+                    LDI 171 (17)
                   </button>
                   <button
                     type="button"
                     onClick={() => setCountryGridFilter('local')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
                       countryGridFilter === 'local'
-                        ? 'bg-emerald-700 text-white border-emerald-700'
-                        : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                        ? 'bg-white text-emerald-800 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     Tarifa Local (2)
                   </button>
                 </div>
-              </div>
 
-              {/* Nivel Superior: América (19) y Europa (26) en 2 columnas */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                {CONTINENT_TOP_TIER.map(renderContinentCard)}
-              </div>
-
-              {/* Nivel Inferior: Asia (5), Oceanía (2) y África (1) en 3 columnas compactas */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {CONTINENT_BOTTOM_TIER.map(renderContinentCard)}
+                <button
+                  type="button"
+                  onClick={() => setShowAllCountries(prev => !prev)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  <span>{showAllCountries ? 'Ocultar' : 'Ver países'}</span>
+                  {showAllCountries ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
               </div>
             </div>
-          )}
+
+            {showAllCountries && (
+              <div className="divide-y divide-slate-100">
+                {DIRECTORY_CONTINENTS.map(renderContinentRow)}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
