@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import supportCatalog from '../../data/supportCatalog.json';
 import { CopyButton } from '../common/CopyButton';
 import {
+  Calculator,
   Globe,
   Search,
   RotateCcw,
@@ -11,10 +12,10 @@ import {
   AlertTriangle,
   CheckCircle2,
   XCircle,
-  Wrench,
-  MapPin,
   ShieldCheck,
-  Building2
+  HeartPulse,
+  Minus,
+  Plus
 } from 'lucide-react';
 
 const normalizeText = (value: string): string =>
@@ -152,11 +153,21 @@ const ROAMING_PLAN_TIERS: RoamingPlanTier[] = [
 ];
 
 type CountryGridFilter = 'all' | 'ldi' | 'local';
+type CreditCalcMode = 'discount' | 'full_plan';
 
 const DIRECTORY_CONTINENTS = ['América', 'Europa', 'Asia', 'Oceanía', 'África'] as const;
+const QUICK_DISCOUNT_PRESETS = [15, 20, 30, 50] as const;
+const MONTH_BASE_OPTIONS = [30, 31, 28, 29] as const;
 
 export const SupportToolsView: React.FC = () => {
-  // --- Bloque 1: Buscador Roaming & LDI ---
+  // --- Bloque 1: Calculadora de Crédito e Impugnación por Días ---
+  const [calcMode, setCalcMode] = useState<CreditCalcMode>('discount');
+  const [cargoFijoInput, setCargoFijoInput] = useState<string>('12990');
+  const [discountPctInput, setDiscountPctInput] = useState<string>('30');
+  const [daysInMonth, setDaysInMonth] = useState<number>(30);
+  const [affectedDaysInput, setAffectedDaysInput] = useState<string>('8');
+
+  // --- Bloque 2: Buscador Roaming & LDI ---
   const [countryQuery, setCountryQuery] = useState('');
   const [selectedOverrideCountry, setSelectedOverrideCountry] = useState<string | null>(null);
   const [selectedPlanTierId, setSelectedPlanTierId] = useState<RoamingPlanTierId>('800');
@@ -164,28 +175,63 @@ export const SupportToolsView: React.FC = () => {
   const [showAllCountries, setShowAllCountries] = useState(true);
   const resultCardRef = useRef<HTMLDivElement | null>(null);
 
-  // --- Bloque 2: Asistente SDESK & Georeferenciador ---
-  const [requestType, setRequestType] = useState<string>(supportCatalog.sdesk.requestTypes[0]);
-  const [rut, setRut] = useState('');
-  const [pcs, setPcs] = useState('');
-  const [imei, setImei] = useState('');
-  const [simcard, setSimcard] = useState('');
-  const [ordenAmdocs, setOrdenAmdocs] = useState('');
-  const [producto, setProducto] = useState<'Postpago' | 'Cuenta Exacta' | 'Prepago'>('Postpago');
-  const [qdnDiagnosis, setQdnDiagnosis] = useState('');
+  // Cálculo matemático Bloque 1 (Umbral $7.000 CLP)
+  const creditCalc = useMemo(() => {
+    const cargoFijo = Math.max(0, Number(cargoFijoInput) || 0);
+    const discountPct = Math.min(100, Math.max(0, Number(discountPctInput) || 0));
+    const affectedDays = Math.max(0, Number(affectedDaysInput) || 0);
 
-  const [checkQdn, setCheckQdn] = useState(false);
-  const [checkAirplane, setCheckAirplane] = useState(false);
-  const [checkCrossTest, setCheckCrossTest] = useState(false);
-  const [checkLowSpeed, setCheckLowSpeed] = useState(false);
-  const [checkSimChange, setCheckSimChange] = useState(false);
+    const baseMensual =
+      calcMode === 'discount' ? cargoFijo * (discountPct / 100) : cargoFijo;
+    const valorDiario = daysInMonth > 0 ? baseMensual / daysInMonth : 0;
+    const montoAjuste = Math.round(valorDiario * affectedDays);
+    const isDirectCreditNote = montoAjuste <= 7000;
 
+    const cargoFijoFormatted = cargoFijo.toLocaleString('es-CL');
+    const baseMensualFormatted = Math.round(baseMensual).toLocaleString('es-CL');
+    const valorDiarioFormatted = valorDiario.toLocaleString('es-CL', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+    const montoAjusteFormatted = montoAjuste.toLocaleString('es-CL');
+
+    const resolutionText = isDirectCreditNote
+      ? `Se cursa Nota de Crédito en línea por $${montoAjusteFormatted} CLP (<= $7.000)`
+      : `Se ingresa Caso de Impugnación BackOffice por $${montoAjusteFormatted} CLP (> $7.000, SLA 5 días hábiles)`;
+
+    const crmNote = [
+      '#AJUSTE #DESCUENTOSPYD #IMPUGNACION',
+      `- Cálculo: Plan $${cargoFijoFormatted} | Base mensual $${baseMensualFormatted} / ${daysInMonth} días = $${valorDiarioFormatted}/día x ${affectedDays} días = $${montoAjusteFormatted} CLP.`,
+      `- Resolución: ${resolutionText}. Titular informado y conforme.`
+    ].join('\n');
+
+    return {
+      cargoFijo,
+      discountPct,
+      affectedDays,
+      baseMensual,
+      valorDiario,
+      montoAjuste,
+      isDirectCreditNote,
+      baseMensualFormatted,
+      valorDiarioFormatted,
+      montoAjusteFormatted,
+      crmNote
+    };
+  }, [calcMode, cargoFijoInput, discountPctInput, daysInMonth, affectedDaysInput]);
+
+  const handleStepAffectedDays = (delta: number) => {
+    const current = Math.max(0, Number(affectedDaysInput) || 0);
+    const next = Math.max(0, Math.min(31, current + delta));
+    setAffectedDaysInput(String(next));
+  };
+
+  // --- Bloque 2: Lógica Roaming & LDI ---
   const activePlanTier = useMemo(
     () => ROAMING_PLAN_TIERS.find(t => t.id === selectedPlanTierId) || ROAMING_PLAN_TIERS[1],
     [selectedPlanTierId]
   );
 
-  // Lookup logic for Roaming & LDI
   const searchResult = useMemo(() => {
     const raw = countryQuery.trim();
     if (!raw) return null;
@@ -226,7 +272,6 @@ export const SupportToolsView: React.FC = () => {
         };
       }
 
-      // Non-covered aliased countries like Bolivia (+591) or Venezuela (+58)
       return {
         searchedLabel: aliasTarget,
         matchedCountry: null,
@@ -262,7 +307,6 @@ export const SupportToolsView: React.FC = () => {
       };
     }
 
-    // Not found in Roaming 51; verify if somehow in LDI
     const isLdiOnly = LDI_NORMALIZED_SET.has(norm);
     return {
       searchedLabel: raw,
@@ -274,7 +318,6 @@ export const SupportToolsView: React.FC = () => {
     };
   }, [countryQuery, selectedOverrideCountry]);
 
-  // CRM One Consultation Note for Roaming/LDI
   const roamingCrmNote = useMemo(() => {
     if (!searchResult) return '';
 
@@ -307,73 +350,15 @@ export const SupportToolsView: React.FC = () => {
     }
   };
 
-  // Build structured SDESK output
-  const sdeskOutput = useMemo(() => {
-    const cleanRut = rut.replace(/[.\-\s]/g, '').trim() || '[RUT SIN PUNTOS NI GUION]';
-    const cleanPcs = pcs.trim() || '[569XXXXXXXX]';
-    const cleanImei = imei.trim() || '[IMEI 15 DÍGITOS]';
-    const cleanSim = simcard.trim() || '[SIMCARD / 1111]';
-    const cleanOrden = ordenAmdocs.trim() || '[ORDEN AMDOCS / A1111111]';
-    const cleanQdn = qdnDiagnosis.trim() || 'Sin detalle adicional';
-
-    const validations = [
-      `[${checkQdn ? 'X' : ' '}] Estado VLR/SGSN/Hotline validado en QDN`,
-      `[${checkAirplane ? 'X' : ' '}] Descarte con Modo Avión realizado`,
-      `[${checkCrossTest ? 'X' : ' '}] Prueba cruzada en otro equipo realizada`,
-      `[${checkLowSpeed ? 'X' : ' '}] Speedtest < 4 Mbps (Claro) o < 3 Mbps (WOM)`,
-      `[${checkSimChange ? 'X' : ' '}] Falla persiste tras cambio de SIM (< 30 días)`
-    ];
-
-    return [
-      `TIPO DE REGISTRO: ${supportCatalog.sdesk.recordType}`,
-      `CATEGORÍA: ${supportCatalog.sdesk.category}`,
-      `TIPO DE SOLICITUD: ${requestType}`,
-      `RUT (SIN PUNTOS NI GUION): ${cleanRut}`,
-      `PCS AFECTADO: ${cleanPcs}`,
-      `PRODUCTO: ${producto}`,
-      `IMEI: ${cleanImei}`,
-      `SIMCARD: ${cleanSim}`,
-      `N° ORDEN AMDOCS: ${cleanOrden}`,
-      `DIAGNÓSTICO QDN: ${cleanQdn}`,
-      `VALIDACIONES N0/QDN:`,
-      ...validations.map(v => `  ${v}`),
-      `ADJUNTO REQUERIDO: Captura QDN / Prueba cruzada (Máx. ${supportCatalog.sdesk.maxAttachmentSize})`
-    ].join('\n');
-  }, [
-    requestType,
-    rut,
-    pcs,
-    producto,
-    imei,
-    simcard,
-    ordenAmdocs,
-    qdnDiagnosis,
-    checkQdn,
-    checkAirplane,
-    checkCrossTest,
-    checkLowSpeed,
-    checkSimChange
-  ]);
-
-  const showGeoreferenciadorAlert = checkLowSpeed || checkSimChange;
-
   const handleResetAll = () => {
+    setCalcMode('discount');
+    setCargoFijoInput('12990');
+    setDiscountPctInput('30');
+    setDaysInMonth(30);
+    setAffectedDaysInput('8');
     setCountryQuery('');
     setSelectedOverrideCountry(null);
     setCountryGridFilter('all');
-    setRequestType(supportCatalog.sdesk.requestTypes[0]);
-    setRut('');
-    setPcs('');
-    setImei('');
-    setSimcard('');
-    setOrdenAmdocs('');
-    setProducto('Postpago');
-    setQdnDiagnosis('');
-    setCheckQdn(false);
-    setCheckAirplane(false);
-    setCheckCrossTest(false);
-    setCheckLowSpeed(false);
-    setCheckSimChange(false);
   };
 
   const renderContinentRow = (continentName: string) => {
@@ -387,7 +372,6 @@ export const SupportToolsView: React.FC = () => {
         key={continentName}
         className="py-2.5 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4"
       >
-        {/* Columna izquierda: Nombre del continente + contador minimalista */}
         <div className="w-36 shrink-0 flex items-center justify-between sm:justify-start gap-2 pt-1">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             {continentName}
@@ -397,7 +381,6 @@ export const SupportToolsView: React.FC = () => {
           </span>
         </div>
 
-        {/* Columna derecha: Lista fluida de países */}
         <div className="flex-1 flex flex-wrap gap-1.5">
           {countries.map(c => {
             const isLocal = supportCatalog.roaming.localRateCountries.includes(c);
@@ -449,23 +432,23 @@ export const SupportToolsView: React.FC = () => {
 
   return (
     <div className="space-y-4 w-full">
-      {/* Top Bar [Alt+6] — Acento Rojo Corporativo #DA291C */}
+      {/* Top Bar [Alt+6] */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200/90 border-t-[3px] border-t-[#DA291C] px-3.5 py-2.5 rounded-xl shadow-sm">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center text-[#DA291C]">
-            <Globe className="w-4 h-4" />
+            <Calculator className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                Soporte Técnico, Viajes y Seguros
+                Ajustes, Viajes y Seguros
               </span>
               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-bold">
                 Alt+6
               </span>
             </div>
             <span className="text-[11px] text-slate-500 font-medium">
-              Roaming 51 Países • LDI Carrier 171 • Escalamiento SDESK / Georeferenciador • Protege tu Equipo
+              Calculadora NC/Impugnación ($7.000) • Directorio Roaming 51 / LDI 171 • Protege tu Equipo y Asistencia Mascotas
             </span>
           </div>
         </div>
@@ -474,7 +457,7 @@ export const SupportToolsView: React.FC = () => {
           type="button"
           onClick={handleResetAll}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-300 shadow-2xs transition cursor-pointer active:scale-[0.98]"
-          title="Limpiar búsqueda y formulario técnico"
+          title="Restablecer calculadora y buscador"
         >
           <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
           <span>Limpiar</span>
@@ -482,7 +465,220 @@ export const SupportToolsView: React.FC = () => {
       </div>
 
       {/* ===================================================================== */}
-      {/* BLOQUE 1: BUSCADOR DE COBERTURA ROAMING (51) Y LDI CARRIER 171 (17)   */}
+      {/* BLOQUE 1: CALCULADORA DE CRÉDITO E IMPUGNACIÓN POR DÍAS (REGLA DE 3)  */}
+      {/* ===================================================================== */}
+      <section className="bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-slate-50/80 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Calculator className="w-4 h-4 text-[#DA291C]" />
+            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+              CALCULADORA DE CRÉDITO E IMPUGNACIÓN POR DÍAS (REGLA DE 3)
+            </h2>
+          </div>
+          <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+            Tope Nota de Crédito en Línea: $7.000 CLP
+          </span>
+        </div>
+
+        <div className="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          {/* Columna Izquierda: Inputs de Cálculo (lg:col-span-6) */}
+          <div className="lg:col-span-6 space-y-3.5 text-xs">
+            {/* Tipo de Cálculo */}
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+                Tipo de Cálculo
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCalcMode('discount')}
+                  className={`px-3 py-2 rounded-lg border text-xs font-semibold text-left transition cursor-pointer ${
+                    calcMode === 'discount'
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  Descuento Prometido No Aplicado
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCalcMode('full_plan')}
+                  className={`px-3 py-2 rounded-lg border text-xs font-semibold text-left transition cursor-pointer ${
+                    calcMode === 'full_plan'
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  Días Sin Servicio / Cobro Indebido
+                </button>
+              </div>
+            </div>
+
+            {/* Cargo Fijo Mensual + Porcentaje de Descuento */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+                  Cargo Fijo Mensual Plan ($ CLP)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={cargoFijoInput}
+                  onChange={e => setCargoFijoInput(e.target.value)}
+                  placeholder="12990"
+                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-blue-600 focus:outline-none tabular-nums"
+                />
+              </div>
+
+              {calcMode === 'discount' && (
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+                    Porcentaje de Descuento (%)
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    {QUICK_DISCOUNT_PRESETS.map(pct => {
+                      const isActive = Number(discountPctInput) === pct;
+                      return (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => setDiscountPctInput(String(pct))}
+                          className={`px-2 py-2 rounded-lg text-[11px] font-mono font-bold border transition cursor-pointer ${
+                            isActive
+                              ? 'bg-[#DA291C] text-white border-[#DA291C]'
+                              : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                          }`}
+                        >
+                          {pct}%
+                        </button>
+                      );
+                    })}
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={discountPctInput}
+                      onChange={e => setDiscountPctInput(e.target.value)}
+                      className="w-16 bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs font-mono font-bold text-slate-900 text-center focus:border-blue-600 focus:outline-none tabular-nums"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Días del Mes Base + Días Afectados */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+                  Días del Mes Base
+                </label>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {MONTH_BASE_OPTIONS.map(days => (
+                    <button
+                      key={days}
+                      type="button"
+                      onClick={() => setDaysInMonth(days)}
+                      className={`py-2 rounded-lg text-[11px] font-mono font-bold border transition cursor-pointer ${
+                        daysInMonth === days
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {days}d
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+                  Días Afectados / Sin Descuento
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleStepAffectedDays(-1)}
+                    className="w-9 h-9 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer active:scale-95"
+                    title="Restar 1 día"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <input
+                    type="number"
+                    min={0}
+                    max={31}
+                    value={affectedDaysInput}
+                    onChange={e => setAffectedDaysInput(e.target.value)}
+                    className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 text-center focus:border-blue-600 focus:outline-none tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleStepAffectedDays(1)}
+                    className="w-9 h-9 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer active:scale-95"
+                    title="Sumar 1 día"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Columna Derecha: Veredicto y Nota CRM One (lg:col-span-6) */}
+          <div className="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5">
+            <div className="space-y-3">
+              {/* Veredicto Visual Inmediato */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {creditCalc.isDirectCreditNote ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                    APLICA NOTA DE CRÉDITO EN LÍNEA (CRM ONE)
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-red-100 text-[#DA291C] border border-red-300">
+                    <AlertTriangle className="w-3.5 h-3.5 text-[#DA291C]" />
+                    SUPERA TOPE $7.000 — INGRESAR CASO DE IMPUGNACIÓN (BACKOFFICE)
+                  </span>
+                )}
+
+                <span className="font-mono text-xl font-black text-slate-900 tabular-nums">
+                  ${creditCalc.montoAjusteFormatted} CLP
+                </span>
+              </div>
+
+              {/* Ruta operativa */}
+              <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono text-slate-700">
+                <strong className="text-slate-900">Ruta: </strong>
+                {creditCalc.isDirectCreditNote
+                  ? 'CRM One -> Cargo de Crédito -> Motivo: Corrige monto facturado'
+                  : 'CRM One -> Caso Disputa AMDOCS (SLA: 5 días hábiles)'}
+              </div>
+
+              {/* Desglose matemático paso a paso */}
+              <div className="bg-slate-900 text-slate-100 rounded-lg px-3.5 py-2.5 font-mono text-xs tabular-nums">
+                ${creditCalc.baseMensualFormatted} / {daysInMonth} días = ${creditCalc.valorDiarioFormatted}/día × {creditCalc.affectedDays} días ={' '}
+                <strong className="text-emerald-400">${creditCalc.montoAjusteFormatted}</strong>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-500">
+                Plantilla lista para pegar en CRM One
+              </span>
+              <CopyButton
+                textToCopy={creditCalc.crmNote}
+                label="Copiar Nota de Ajuste / Impugnación"
+                copiedLabel="Nota Copiada"
+                variant="primary"
+                size="sm"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* BLOQUE 2: DIRECTORIO DE PAÍSES ROAMING (51) Y LDI CARRIER 171 (17)    */}
       {/* ===================================================================== */}
       <section className="bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden">
         <div className="bg-slate-50/80 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -495,7 +691,7 @@ export const SupportToolsView: React.FC = () => {
         </div>
 
         <div className="p-4 space-y-4">
-          {/* Input de búsqueda + Barra de Accesos Rápidos Refinada */}
+          {/* Input de búsqueda + Barra de Accesos Rápidos */}
           <div className="space-y-2.5">
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
@@ -512,7 +708,6 @@ export const SupportToolsView: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              {/* Izquierda: Destinos frecuentes cubiertos */}
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-semibold text-slate-500 mr-1">
                   Destinos frecuentes:
@@ -539,7 +734,6 @@ export const SupportToolsView: React.FC = () => {
                 })}
               </div>
 
-              {/* Derecha: Botón de prueba No Cubierto */}
               <button
                 type="button"
                 onClick={() => {
@@ -557,7 +751,6 @@ export const SupportToolsView: React.FC = () => {
             </div>
           </div>
 
-          {/* Sugerencias múltiples si la búsqueda parcial arroja más de 1 país */}
           {searchResult && searchResult.suggestions.length > 1 && (
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span className="text-[11px] font-semibold text-slate-500">Coincidencias:</span>
@@ -578,7 +771,7 @@ export const SupportToolsView: React.FC = () => {
             </div>
           )}
 
-          {/* Tarjeta de Resultado Inmediato (cuando hay búsqueda activa) */}
+          {/* Tarjeta de Resultado Inmediato */}
           {searchResult && (
             <div
               ref={resultCardRef}
@@ -606,6 +799,7 @@ export const SupportToolsView: React.FC = () => {
                 <CopyButton
                   textToCopy={roamingCrmNote}
                   label="Copiar Nota Consulta Roaming/LDI"
+                  copiedLabel="Nota Copiada"
                   variant="primary"
                   size="sm"
                 />
@@ -640,7 +834,6 @@ export const SupportToolsView: React.FC = () => {
                 )}
               </div>
 
-              {/* Banner destacado si es Argentina o Brasil */}
               {searchResult.isLocalRate && (
                 <div className="bg-slate-900 text-white px-4 py-3 rounded-lg border border-slate-800 flex items-start gap-2.5 shadow-xs">
                   <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
@@ -655,9 +848,9 @@ export const SupportToolsView: React.FC = () => {
             </div>
           )}
 
-          {/* 3 Tarjetas de Reglas (Escaneables e Interactivas, misma altura) */}
+          {/* 3 Tarjetas de Reglas */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch text-xs">
-            {/* Tarjeta 1: Cuotas Roaming por Plan (Interactiva) */}
+            {/* Tarjeta 1: Cuotas Roaming por Plan */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
               <div className="space-y-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
@@ -723,7 +916,7 @@ export const SupportToolsView: React.FC = () => {
               </span>
             </div>
 
-            {/* Tarjeta 3: Marcación LDI Carrier 171 (17 Países) */}
+            {/* Tarjeta 3: Marcación LDI Carrier 171 */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
               <div className="space-y-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
@@ -748,9 +941,8 @@ export const SupportToolsView: React.FC = () => {
             </div>
           </div>
 
-          {/* Directorio Horizontal Compacto de los 51 Países (Sin cajas anidadas) */}
+          {/* Directorio Horizontal Compacto de los 51 Países */}
           <div className="border-t border-slate-200 pt-4 space-y-2.5">
-            {/* Cabecera limpia con leyenda integrada, filtros segmentados y botón colapsar */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
@@ -827,396 +1019,119 @@ export const SupportToolsView: React.FC = () => {
       </section>
 
       {/* ===================================================================== */}
-      {/* BLOQUE 2: ASISTENTE ESCALAMIENTO SDESK (HLR/ONE) Y GEOREFERENCIADOR   */}
-      {/* ===================================================================== */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Panel Izquierdo: Checklist de Validación Técnica */}
-        <div className="lg:col-span-6 bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden flex flex-col">
-          <div className="bg-slate-50/80 border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Wrench className="w-4 h-4 text-[#DA291C]" />
-              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                Asistente Escalamiento SDESK (HLR / ONE)
-              </h2>
-            </div>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-bold">
-              Tipo: {supportCatalog.sdesk.recordType}
-            </span>
-          </div>
-
-          <div className="p-4 space-y-3.5 text-xs flex-1">
-            {/* Tipo de Solicitud & Producto */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2 space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-                  Tipo de Solicitud SDESK
-                </label>
-                <select
-                  value={requestType}
-                  onChange={e => setRequestType(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-semibold focus:border-blue-600 focus:outline-none cursor-pointer"
-                >
-                  {supportCatalog.sdesk.requestTypes.map(type => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-                  Producto
-                </label>
-                <select
-                  value={producto}
-                  onChange={e => setProducto(e.target.value as 'Postpago' | 'Cuenta Exacta' | 'Prepago')}
-                  className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-semibold focus:border-blue-600 focus:outline-none cursor-pointer"
-                >
-                  <option value="Postpago">Postpago</option>
-                  <option value="Cuenta Exacta">Cuenta Exacta</option>
-                  <option value="Prepago">Prepago</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Inputs rápidos: RUT, PCS, IMEI */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-                  RUT (sin puntos ni guion)
-                </label>
-                <input
-                  type="text"
-                  value={rut}
-                  onChange={e => setRut(e.target.value)}
-                  placeholder="123456789"
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-                  PCS (11 dígitos)
-                </label>
-                <input
-                  type="text"
-                  value={pcs}
-                  onChange={e => setPcs(e.target.value)}
-                  placeholder="569XXXXXXXX"
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-                  IMEI (15 dígitos)
-                </label>
-                <input
-                  type="text"
-                  value={imei}
-                  onChange={e => setImei(e.target.value)}
-                  placeholder="35XXXXXXXXXXXXX"
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Inputs con botones de comodín: SIMCard (1111) & Orden Amdocs (A1111111) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                    SIMCard
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setSimcard('1111')}
-                    className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer"
-                    title={supportCatalog.sdesk.wildcards.simcard}
-                  >
-                    Comodín: 1111
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  value={simcard}
-                  onChange={e => setSimcard(e.target.value)}
-                  placeholder="N° SIMCard o 1111"
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                    Orden Amdocs
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setOrdenAmdocs('A1111111')}
-                    className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer"
-                    title={supportCatalog.sdesk.wildcards.ordenAmdocs}
-                  >
-                    Comodín: A1111111
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  value={ordenAmdocs}
-                  onChange={e => setOrdenAmdocs(e.target.value)}
-                  placeholder="N° Orden o A1111111"
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Diagnóstico QDN */}
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-                Diagnóstico en QDN
-              </label>
-              <input
-                type="text"
-                value={qdnDiagnosis}
-                onChange={e => setQdnDiagnosis(e.target.value)}
-                placeholder="Ej. VLR/SGSN en UNKNOWN / No figura en HLR / Hotline activo"
-                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
-              />
-            </div>
-
-            {/* Checkboxes de Descarte QDN/N0 */}
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-                Checklist de Descarte QDN / N0
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <label className="flex items-center gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
-                  <input
-                    type="checkbox"
-                    checked={checkQdn}
-                    onChange={e => setCheckQdn(e.target.checked)}
-                    className="accent-[#DA291C] w-3.5 h-3.5 cursor-pointer"
-                  />
-                  <span>Validado estado VLR/SGSN/Hotline en QDN</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
-                  <input
-                    type="checkbox"
-                    checked={checkAirplane}
-                    onChange={e => setCheckAirplane(e.target.checked)}
-                    className="accent-[#DA291C] w-3.5 h-3.5 cursor-pointer"
-                  />
-                  <span>Descarte con Modo Avión realizado</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
-                  <input
-                    type="checkbox"
-                    checked={checkCrossTest}
-                    onChange={e => setCheckCrossTest(e.target.checked)}
-                    className="accent-[#DA291C] w-3.5 h-3.5 cursor-pointer"
-                  />
-                  <span>Prueba cruzada en otro equipo realizada</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
-                  <input
-                    type="checkbox"
-                    checked={checkLowSpeed}
-                    onChange={e => setCheckLowSpeed(e.target.checked)}
-                    className="accent-[#DA291C] w-3.5 h-3.5 cursor-pointer"
-                  />
-                  <span>Speedtest &lt; 4 Mbps (Claro) o &lt; 3 Mbps (WOM)</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-slate-700 hover:text-slate-900 sm:col-span-2">
-                  <input
-                    type="checkbox"
-                    checked={checkSimChange}
-                    onChange={e => setCheckSimChange(e.target.checked)}
-                    className="accent-[#DA291C] w-3.5 h-3.5 cursor-pointer"
-                  />
-                  <span>Persistencia de falla tras cambio de SIM en los últimos 30 días</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Panel Derecho: Salida Lista para Copiar + Alerta Georeferenciador */}
-        <div className="lg:col-span-6 space-y-4 flex flex-col">
-          <div className="bg-white border border-slate-200/90 rounded-xl shadow-sm p-4 space-y-3 flex-1 flex flex-col">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                  Salida Lista para Escalar
-                </span>
-                <span className="text-xs font-bold text-slate-900">
-                  Ficha SDESK ({supportCatalog.sdesk.category})
-                </span>
-              </div>
-
-              <CopyButton
-                textToCopy={sdeskOutput}
-                label="Copiar Ficha SDESK"
-                variant="primary"
-                size="sm"
-              />
-            </div>
-
-            <pre className="w-full flex-1 bg-slate-900 border border-slate-800 rounded-xl p-4 text-xs text-slate-100 font-mono whitespace-pre-wrap leading-relaxed overflow-y-auto shadow-inner selection:bg-red-600 selection:text-white min-h-[240px]">
-              {sdeskOutput}
-            </pre>
-          </div>
-
-          {/* Alerta Georeferenciador FPV cuando hay baja velocidad o cambio de SIM reciente */}
-          {showGeoreferenciadorAlert && (
-            <div className="bg-amber-50 border-2 border-amber-300 rounded-xl p-4 space-y-2.5 shadow-sm">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 text-amber-950 font-bold text-xs uppercase tracking-wider">
-                  <MapPin className="w-4 h-4 text-[#DA291C] shrink-0" />
-                  <span>Derivar a Georeferenciador FPV (Fallas de Red)</span>
-                </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-200/80 text-amber-950 font-bold">
-                  FPV -&gt; QDN
-                </span>
-              </div>
-
-              <div className="text-xs text-amber-950 font-mono bg-white/80 border border-amber-200 rounded-lg px-3 py-1.5 font-semibold">
-                Ruta: {supportCatalog.georeferenciador.route}
-              </div>
-
-              <p className="text-[11px] text-amber-900 leading-relaxed">
-                <strong>Criterio activado:</strong> {supportCatalog.georeferenciador.activationCriteria}
-              </p>
-
-              <ul className="space-y-1 pl-4 list-disc text-[11px] text-amber-900">
-                {supportCatalog.georeferenciador.requiredFields.map((req, idx) => (
-                  <li key={idx}>{req}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* ===================================================================== */}
-      {/* BLOQUE 3: GUÍA OPERATIVA: PROTEGE TU EQUIPO (ASURION)                 */}
+      {/* BLOQUE 3: COMPARATIVA DE MODALIDADES DE SEGURO Y ASISTENCIA MÓVIL     */}
       {/* ===================================================================== */}
       <section className="bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden">
         <div className="bg-slate-50/80 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#DA291C]" />
             <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              GUÍA OPERATIVA: PROTEGE TU EQUIPO (ASURION)
+              COMPARATIVA DE MODALIDADES DE SEGURO Y ASISTENCIA MÓVIL
             </h2>
           </div>
           <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-            Cobertura activa desde firma de contrato
+            Atribución Call Center N0 &amp; Sucursales
           </span>
         </div>
 
-        <div className="p-4 grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch text-xs">
-          {/* Tarjeta 1 — Baja de Seguro Protege tu Equipo (Gestionable en Línea) */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5 shadow-2xs">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-slate-900 font-bold text-xs">
-                  <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <span>Baja de Seguro Protege tu Equipo (En Línea)</span>
+        <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch text-xs">
+          {/* Columna 1: Protege tu Equipo (Asurion — Seguro de Terminal) */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-4 shadow-2xs">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                    Protege tu Equipo (Asurion — Seguro de Terminal)
+                  </h3>
                 </div>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
+                  ASURION
+                </span>
               </div>
-              <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300">
-                GESTIONABLE EN CALL CENTER
-              </span>
-              <div className="space-y-1.5 text-slate-700 leading-relaxed">
+
+              <div className="space-y-2 text-slate-700 leading-relaxed">
                 <p>
-                  1. Validar componente activo del seguro en CRM One (<strong className="text-slate-900">Productos Instalados</strong>).
+                  <strong className="text-slate-900">Cobertura:</strong> Reposición o reparación de equipo ante siniestros (robo con violencia/hurto o daño accidental según póliza contratada con Asurion; inicia al firmar contrato).
                 </p>
                 <p>
-                  2. Cursar descontratación en CRM One (<span className="font-mono text-[11px] font-semibold text-blue-800">Solicitudes Comerciales -&gt; Servicios Adicionales</span>) / FPV e informar cobro proporcional hasta la fecha de baja.
+                  <strong className="text-slate-900">Validación en CRM One:</strong> Revisar historial en{' '}
+                  <span className="font-mono text-[11px] font-semibold text-blue-800">&quot;Reporte Cambios IMEI por Siniestro&quot;</span>.
+                </p>
+                <p>
+                  <strong className="text-slate-900">Baja y Reglas:</strong> Descontratación del seguro gestionable en Call Center (<span className="font-mono text-[11px] font-semibold text-slate-900">CRM One -&gt; Solicitudes Comerciales -&gt; Servicios Adicionales</span>). No cubre garantía técnica ni DOA. <em className="text-slate-600">(Nota: renovación/entrega física de equipo Claro Up sí requiere Sucursal Presencial).</em>
                 </p>
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-slate-100">
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-500">
+                Póliza / deducible: <span className="font-mono">clarochile.cl/personas/protege-tu-equipo</span>
+              </span>
               <CopyButton
-                textToCopy={`#BAJASEGURO #PROTEGETUEQUIPO\n- Solicitud: Titular solicita dar de baja el seguro opcional Protege tu Equipo (Asurion).\n- Gestión: Se valida titularidad y componente activo en CRM One. Se cursa descontratación del seguro adicional e informa al cliente pérdida de cobertura y cobro proporcional por los días activos hasta la fecha de baja. Titular conforme.`}
-                label="Copiar Nota Baja Seguro"
+                textToCopy={`#PROTEGETUEQUIPO #ASURION\n- Servicio: Seguro Protege tu Equipo (Asurion).\n- Gestión: Se revisa componente y/o Reporte Cambios IMEI por Siniestro en CRM One. Se orienta al titular sobre cobertura ante siniestros, deducible directo con Asurion, exclusión de garantía/DOA y condiciones de baja en CRM One / entrega física Claro Up en Sucursal. Titular conforme.`}
+                label="Copiar Nota Protege tu Equipo"
                 copiedLabel="Nota Copiada"
                 variant="primary"
                 size="sm"
-                className="w-full"
+                className="shrink-0"
               />
             </div>
           </div>
 
-          {/* Tarjeta 2 — Siniestro / Reposición de Equipo (Asurion) */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5 shadow-2xs">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-slate-900 font-bold text-xs">
-                  <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
-                  <span>Siniestro / Reposición de Equipo (Asurion)</span>
+          {/* Columna 2: Asistencia de Mascotas (Serviclick — SVA Móvil) */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-4 shadow-2xs">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <HeartPulse className="w-4 h-4 text-[#DA291C] shrink-0" />
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                    Asistencia de Mascotas (Serviclick — SVA Móvil)
+                  </h3>
                 </div>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-50 text-[#DA291C] border border-red-200">
+                  SERVICLICK SVA
+                </span>
               </div>
-              <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
-                VALIDACIÓN EN CRM ONE
-              </span>
-              <div className="space-y-1.5 text-slate-700 leading-relaxed">
+
+              <div className="space-y-2.5 text-slate-700 leading-relaxed">
+                <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                  <div className="flex items-center justify-between mb-1">
+                    <strong className="text-slate-900">Versión Estándar</strong>
+                    <span className="font-mono font-bold text-slate-900">$3.990/mes IVA inc.</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    Urgencias (UF 10), Exámenes (UF 5), Consultas (UF 5), Vacunas (UF 3), Desparasitación (UF 7). Carencia 24 hrs.
+                  </p>
+                </div>
+
+                <div className="bg-blue-50/60 border border-blue-200 rounded-lg p-2.5">
+                  <div className="flex items-center justify-between mb-1">
+                    <strong className="text-blue-950">Versión Premium</strong>
+                    <span className="font-mono font-bold text-blue-900">$9.990/mes IVA inc.</span>
+                  </div>
+                  <p className="text-[11px] text-slate-700">
+                    Todo lo Estándar + Hospitalización (UF 15), Especialidades (UF 5), Procedimientos (UF 5), Baño/Peluquería (UF 3) y Cremación (UF 4).
+                  </p>
+                </div>
+
                 <p>
-                  1. Validar cambio de IMEI por siniestro en CRM One -&gt; <strong className="text-slate-900">&quot;Reporte Cambios IMEI por Siniestro&quot;</strong>.
-                </p>
-                <p>
-                  2. Gestión de siniestro y deducible administrados directamente por Asurion (remitir a su póliza o a <span className="font-mono text-[11px] text-blue-800 font-semibold">clarochile.cl/personas/protege-tu-equipo</span>).
+                  <strong className="text-slate-900">Baja:</strong> FPV (pérdida de cobertura en máx. 1 día hábil; no derivar a Serviclick por cobros/bajas).
                 </p>
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-slate-100">
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-500">
+                Carencia inicial: 24 horas desde contratación
+              </span>
               <CopyButton
-                textToCopy={`#CONSULTASEGURO #ASURION #IMEI\n- Solicitud: Cliente consulta por cobertura / reposición de equipo Protege tu Equipo (Asurion).\n- Gestión: Se revisa historial en CRM One (Reporte Cambios IMEI por Siniestro) y se orienta al titular sobre tramitación de póliza y deducible directamente con Asurion. Titular conforme.`}
-                label="Copiar Nota Consulta Siniestro"
+                textToCopy={`#ASISTENCIAMASCOTAS #SERVICLICK\n- Servicio: Asistencia de Mascotas Serviclick (Estándar $3.990 / Premium $9.990).\n- Gestión: Se informa cobertura veterinaria vigente, carencia de 24 hrs y canal de baja directa en FPV (pérdida de cobertura en máx. 1 día hábil, sin derivar a Serviclick por cobros o bajas). Titular conforme.`}
+                label="Copiar Nota Asistencia Mascotas"
                 copiedLabel="Nota Copiada"
                 variant="secondary"
                 size="sm"
-                className="w-full"
-              />
-            </div>
-          </div>
-
-          {/* Tarjeta 3 — Exclusiones y Diferencia con Claro Up */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5 shadow-2xs">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-slate-900 font-bold text-xs">
-                  <Building2 className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Exclusiones y Diferencia con Claro Up</span>
-                </div>
-              </div>
-              <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300">
-                RESTRICCIONES Y SUCURSAL
-              </span>
-              <ul className="space-y-1.5 pl-4 list-disc text-slate-700 leading-relaxed">
-                <li>
-                  <strong className="text-slate-900">Garantía / DOA:</strong> El seguro no cubre fallas de fábrica ni cambios por servicio técnico de garantía o DOA.
-                </li>
-                <li>
-                  <strong className="text-slate-900">Contrato Claro Up (Sucursal):</strong> La entrega física o renovación anticipada de equipo en arriendo Claro Up (12 cuotas pagadas, equipo 100% funcional y original) sí se deriva a Sucursal Presencial.
-                </li>
-              </ul>
-            </div>
-
-            <div className="pt-2.5 border-t border-slate-100">
-              <CopyButton
-                textToCopy={`#DERIVACIONSUCURSAL #CLAROUP\n- Solicitud: Cliente solicita entrega física / término anticipado o renovación de equipo en arriendo Claro Up.\n- Gestión: Se informa que la recepción física y renovación del terminal Claro Up (12 cuotas pagadas, equipo 100% funcional, piezas originales y sin intervenciones de software/personalización) se realiza exclusivamente de forma presencial en Sucursal Claro. Titular informado.`}
-                label="Copiar Nota Derivación Claro Up"
-                copiedLabel="Nota Copiada"
-                variant="secondary"
-                size="sm"
-                className="w-full"
+                className="shrink-0"
               />
             </div>
           </div>

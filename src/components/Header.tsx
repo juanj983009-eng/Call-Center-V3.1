@@ -12,7 +12,7 @@ export const Header: React.FC = () => {
     { id: 'ciclos', label: 'Ciclos', code: 'Alt+3', desc: 'Ficha corte y proporcionales' },
     { id: 'gigas', label: 'Gigas', code: 'Alt+4', desc: 'Conversor PUJ y cuentas CRM' },
     { id: 'notas', label: 'Notas', code: 'Alt+5', desc: 'Texto razón y plantillas' },
-    { id: 'soporte', label: 'Soporte / Viajes', code: 'Alt+6', desc: 'Roaming, LDI 171, SDESK y Asurion' }
+    { id: 'soporte', label: 'Ajustes / Viajes', code: 'Alt+6', desc: 'Calculadora NC, Roaming 51, LDI 171 y Seguros' }
   ];
 
   return (
