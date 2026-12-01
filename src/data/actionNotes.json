@@ -302,5 +302,45 @@
       { "key": "nuevo", "label": "Dato modificado", "placeholder": "Nombre/Apellido correcto" }
     ],
     "template": "Número de validación Autentikar: {{autentikar}}\nMotivo de la solicitud: Actualización legal de titular\nDato anterior: {{anterior}}\nDato modificado: {{nuevo}}"
+  },
+  {
+    "id": "escalamiento-sdesk-hlr",
+    "title": "Escalamiento Técnico SDESK (HLR / Soporte Tecnológico / ONE)",
+    "category": "HLR / Soporte Tecnológico / ONE",
+    "system": "SDESK (sdesk.clarochile.cl -> Tipo: ONE -> HLR / Soporte Tecnológico / ONE)",
+    "reasonHeader": "Tipo: ONE | Categoría: HLR / Soporte Tecnológico / ONE",
+    "sla": "2 hrs hábiles (HLR) / 2-48 hrs (ONE)",
+    "preconditions": [
+      "Validar previamente estado VLR/SGSN/Hotline en QDN, descarte con Modo Avión y prueba cruzada en otro equipo.",
+      "Comodines oficiales: SIMCard = 1111 (si no aplica) | Orden Amdocs = A1111111 (si no hay orden previa). Adjuntar captura máx. 2 MB."
+    ],
+    "fields": [
+      { "key": "rut", "label": "RUT (sin puntos ni guion)", "placeholder": "123456789" },
+      { "key": "pcs", "label": "PCS Afectado", "placeholder": "569XXXXXXXX" },
+      { "key": "simcard", "label": "SIMCard [1111 si no aplica]", "placeholder": "1111" },
+      { "key": "imei", "label": "IMEI (15 dígitos)", "placeholder": "35XXXXXXXXXXXXX" },
+      { "key": "ordenAmdocs", "label": "Orden Amdocs [A1111111 si no hay]", "placeholder": "A1111111" },
+      { "key": "diagnosticoQdn", "label": "Diagnóstico QDN", "placeholder": "VLR/SGSN en UNKNOWN / No existe en HLR" }
+    ],
+    "template": "TIPO: ONE | CATEGORÍA: HLR / Soporte Tecnológico / ONE\n- RUT (sin puntos ni guion): {{rut}}\n- PCS: {{pcs}}\n- SIMCard: {{simcard}}\n- IMEI: {{imei}}\n- Orden Amdocs: {{ordenAmdocs}}\n- Diagnóstico QDN: {{diagnosticoQdn}}\n- Descarte N0: Validado en QDN, Modo Avión y prueba cruzada realizados."
+  },
+  {
+    "id": "falla-red-georeferenciador",
+    "title": "Falla de Red / Baja Velocidad (Georeferenciador FPV)",
+    "category": "Fallas de Red",
+    "system": "FPV (Front de Postventa) -> QDN -> Georeferenciador -> Fallas de Red",
+    "reasonHeader": "Ingreso Registro de Problema -> Georeferenciador Fallas de Red",
+    "sla": "Según resolución técnica de red",
+    "preconditions": [
+      "Criterio de activación: Speedtest < 4 Mbps en red propia Claro, < 3 Mbps en Roaming Nacional (WOM), o persistencia de falla tras cambio de SIM (< 30 días).",
+      "Fijar cursor en mapa interactivo (Modo Flexible disponible) y confirmar en Resumen de Información."
+    ],
+    "fields": [
+      { "key": "direccion", "label": "Dirección completa (Calle y Numeración)", "placeholder": "Av. Providencia 1234" },
+      { "key": "comuna", "label": "Comuna", "placeholder": "Providencia" },
+      { "key": "referencia", "label": "Punto de referencia", "placeholder": "Esquina con calle X / frente a local comercial" },
+      { "key": "speedtest", "label": "Resultado Speedtest", "placeholder": "Ej. 2.1 Mbps Red Claro / 1.8 Mbps WOM" }
+    ],
+    "template": "GEOREFERENCIADOR FPV -> FALLAS DE RED\n- Dirección completa: {{direccion}}\n- Comuna: {{comuna}}\n- Punto de referencia: {{referencia}}\n- Resultado Speedtest: {{speedtest}}\n- Ruta: FPV -> QDN -> Georeferenciador -> Fallas de Red (Geolocalización fijada en mapa)."
   }
 ]

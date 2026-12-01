@@ -1,0 +1,75 @@
+{
+  "roaming": {
+    "totalCountries": 51,
+    "localRateCountries": ["Argentina", "Brasil"],
+    "localRateDetail": "No descuenta de la bolsa de Roaming; trafica directamente desde la cuota de datos, minutos y SMS del plan nacional contratado.",
+    "continents": {
+      "América": [
+        "Argentina", "Brasil", "Canadá", "Colombia", "Costa Rica", "Ecuador",
+        "El Salvador", "Estados Unidos", "Guatemala", "Honduras", "México",
+        "Nicaragua", "Panamá", "Paraguay", "Perú", "Puerto Rico",
+        "República Dominicana", "Trinidad y Tobago", "Uruguay"
+      ],
+      "Europa": [
+        "Albania", "Alemania", "Austria", "Bélgica", "Bielorrusia", "Bulgaria",
+        "Croacia", "Eslovenia", "España", "Estonia", "Francia", "Grecia",
+        "Irlanda", "Italia", "Letonia", "Lituania", "Luxemburgo", "Macedonia",
+        "Malta", "Países Bajos", "Reino Unido", "República Checa", "Rumania",
+        "Serbia", "Turquía", "Ucrania"
+      ],
+      "Oceanía": ["Australia", "Nueva Zelanda"],
+      "Asia": ["Arabia Saudita", "Kuwait", "Omán", "Pakistán", "Qatar"],
+      "África": ["Ghana"]
+    }
+  },
+  "ldi": {
+    "carrier": "171",
+    "totalCountries": 17,
+    "countries": [
+      "Argentina", "Brasil", "Colombia", "Costa Rica", "Ecuador",
+      "El Salvador", "Estados Unidos", "Guatemala", "Honduras", "México",
+      "Nicaragua", "Panamá", "Paraguay", "Perú", "Puerto Rico",
+      "República Dominicana", "Uruguay"
+    ],
+    "dialingRule": "Discado directo con código de país o anteponiendo Carrier 171 (171 + 0 + Código País + Código Ciudad + Teléfono). Minutos renovables mensualmente, no acumulables."
+  },
+  "protegeTuEquipo": {
+    "administrator": "Asurion",
+    "coverageStart": "Inicia a partir de la firma del contrato 'Protege tu equipo'.",
+    "imeiValidation": "Cambios de IMEI por siniestro o reposición gestionados por Asurion se validan en CRM One mediante 'Reporte Cambios IMEI por Siniestro'.",
+    "exclusions": [
+      "No aplica para cambios por servicio técnico de garantía o DOA.",
+      "Para renovación anticipada Claro Up, el equipo a entregar debe estar 100% funcional, con partes originales, sin personalización ni software no autorizado."
+    ],
+    "deductibleNote": "Cálculo de deducible no disponible en manual N0; consultar póliza directa con Asurion o www.clarochile.cl/personas/protege-tu-equipo/.",
+    "cancellationChannel": "Exclusivo Sucursales Presenciales de Claro Chile. Call Center N0 y Canales Digitales no tienen atribución operativa para dar de baja seguros de equipo ni contratos Claro Up; derivar a Sucursal."
+  },
+  "sdesk": {
+    "recordType": "ONE",
+    "category": "HLR / Soporte Tecnológico / ONE",
+    "requestTypes": [
+      "No existe en HLR",
+      "Desbloqueo por cobranza",
+      "Corregir mal clasificado",
+      "Cambio de perfil en HLR",
+      "Inconveniente de Enrutamiento",
+      "Desbloqueo de Otras Redes / Desbloqueo de Originación",
+      "Bloqueo IMEI Robo / Desbloqueo IMEI Robo"
+    ],
+    "wildcards": {
+      "simcard": "1111 (si no aplica)",
+      "ordenAmdocs": "A1111111 (si no hay orden previa)"
+    },
+    "maxAttachmentSize": "2 MB (captura QDN, prueba cruzada, boleta)"
+  },
+  "georeferenciador": {
+    "route": "FPV (Front de Postventa) -> QDN -> Georeferenciador -> Fallas de Red",
+    "activationCriteria": "Speedtest inferior a 4 Mbps en red propia Claro o inferior a 3 Mbps en Roaming Nacional (WOM), o persistencia de falla tras cambio de SIM en los últimos 30 días.",
+    "requiredFields": [
+      "Dirección completa (Calle, Numeración exacta y Comuna)",
+      "Punto de referencia (local comercial, intersección o hito conocido)",
+      "Geolocalización fijando cursor en mapa interactivo (soporta Modo Flexible)",
+      "Flujo: Ingresar Registro de Problema -> Resumen de Información -> Confirmar y Enviar"
+    ]
+  }
+}

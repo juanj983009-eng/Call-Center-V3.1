@@ -24,12 +24,13 @@ describe('Navigation persistence and tab validation', () => {
   });
 
   it('validates official module tabs', () => {
-    expect(VALID_TABS).toEqual(['sva', 'planes', 'ciclos', 'gigas', 'notas']);
+    expect(VALID_TABS).toEqual(['sva', 'planes', 'ciclos', 'gigas', 'notas', 'soporte']);
     expect(isValidTab('sva')).toBe(true);
     expect(isValidTab('planes')).toBe(true);
     expect(isValidTab('ciclos')).toBe(true);
     expect(isValidTab('gigas')).toBe(true);
     expect(isValidTab('notas')).toBe(true);
+    expect(isValidTab('soporte')).toBe(true);
     expect(isValidTab('invalid_tab')).toBe(false);
   });
 

@@ -6,6 +6,7 @@ import { PlanComparatorView } from './components/PlanComparator/PlanComparatorVi
 import { BillingConsultantView } from './components/BillingConsultant/BillingConsultantView';
 import { GigaCalculatorView } from './components/GigaCalculator/GigaCalculatorView';
 import { ActionNotesView } from './components/ActionNotes/ActionNotesView';
+import { SupportToolsView } from './components/SupportTools/SupportToolsView';
 
 const ModuleSwitcher: React.FC = () => {
   const { activeTab } = useConsole();
@@ -17,6 +18,7 @@ const ModuleSwitcher: React.FC = () => {
       {activeTab === 'ciclos' && <BillingConsultantView />}
       {activeTab === 'gigas' && <GigaCalculatorView />}
       {activeTab === 'notas' && <ActionNotesView />}
+      {activeTab === 'soporte' && <SupportToolsView />}
     </main>
   );
 };
@@ -38,7 +40,7 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-3 font-mono text-[11px]">
-            <span>Navegación: <kbd className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-600 font-bold">Alt+1..5</kbd></span>
+            <span>Navegación: <kbd className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-600 font-bold">Alt+1..6</kbd></span>
             <span className="text-[#DA291C] font-bold">#ClaroConsult</span>
           </div>
         </footer>

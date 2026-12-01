@@ -1,16 +1,17 @@
 import React, { createContext, useContext, useEffect, useState, useTransition } from 'react';
 
-export type TabId = 'sva' | 'planes' | 'ciclos' | 'gigas' | 'notas';
-export type ModuleNumber = 1 | 2 | 3 | 4 | 5;
+export type TabId = 'sva' | 'planes' | 'ciclos' | 'gigas' | 'notas' | 'soporte';
+export type ModuleNumber = 1 | 2 | 3 | 4 | 5 | 6;
 
-export const VALID_TABS: readonly TabId[] = ['sva', 'planes', 'ciclos', 'gigas', 'notas'] as const;
+export const VALID_TABS: readonly TabId[] = ['sva', 'planes', 'ciclos', 'gigas', 'notas', 'soporte'] as const;
 
 export const TAB_TO_NUMBER: Record<TabId, ModuleNumber> = {
   sva: 1,
   planes: 2,
   ciclos: 3,
   gigas: 4,
-  notas: 5
+  notas: 5,
+  soporte: 6
 };
 
 export const NUMBER_TO_TAB: Record<ModuleNumber, TabId> = {
@@ -18,7 +19,8 @@ export const NUMBER_TO_TAB: Record<ModuleNumber, TabId> = {
   2: 'planes',
   3: 'ciclos',
   4: 'gigas',
-  5: 'notas'
+  5: 'notas',
+  6: 'soporte'
 };
 
 export function isValidTab(val: unknown): val is TabId {
@@ -124,6 +126,9 @@ export const ConsoleProvider: React.FC<{ children: React.ReactNode }> = ({ child
         } else if (e.key === '5') {
           e.preventDefault();
           setActiveTab('notas');
+        } else if (e.key === '6') {
+          e.preventDefault();
+          setActiveTab('soporte');
         }
       }
     };
