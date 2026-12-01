@@ -177,7 +177,7 @@ export const SupportToolsView: React.FC = () => {
   const [selectedOverrideCountry, setSelectedOverrideCountry] = useState<string | null>(null);
   const [selectedPlanTierId, setSelectedPlanTierId] = useState<RoamingPlanTierId>('800');
   const [countryGridFilter, setCountryGridFilter] = useState<CountryGridFilter>('all');
-  const [showAllCountries, setShowAllCountries] = useState(true);
+  const [isDirectoryOpen, setIsDirectoryOpen] = useState(false);
   const resultCardRef = useRef<HTMLDivElement | null>(null);
 
   // Cálculo matemático Bloque 1 (Umbral $7.000 CLP)
@@ -793,7 +793,7 @@ export const SupportToolsView: React.FC = () => {
 
         <div className="p-4 space-y-4">
           {/* Input de búsqueda + Barra de Accesos Rápidos */}
-          <div className="space-y-2.5">
+          <div className="space-y-1.5">
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
               <input
@@ -952,7 +952,7 @@ export const SupportToolsView: React.FC = () => {
           {/* 3 Tarjetas de Reglas */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch text-xs">
             {/* Tarjeta 1: Cuotas Roaming por Plan */}
-            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
               <div className="space-y-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 block">
                   Cuotas Roaming por Plan (Clic para aplicar)
@@ -972,14 +972,14 @@ export const SupportToolsView: React.FC = () => {
                       onClick={() => setSelectedPlanTierId(tier.id)}
                       className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg border text-xs transition cursor-pointer ${
                         isActiveTier
-                          ? 'bg-red-50 text-[#DA291C] border-red-200 font-semibold'
-                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 font-medium'
+                          ? 'bg-red-50/80 border-[#DA291C] text-slate-900 ring-1 ring-[#DA291C]/20 font-semibold'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium'
                       }`}
                     >
                       <span>{tier.label}</span>
                       <span
                         className={`font-mono text-[11px] ${
-                          isActiveTier ? 'text-[#DA291C] font-bold' : 'text-blue-700 font-semibold'
+                          isActiveTier ? 'text-[#DA291C] font-semibold' : 'text-blue-700 font-semibold'
                         }`}
                       >
                         {tier.quota}
@@ -991,7 +991,7 @@ export const SupportToolsView: React.FC = () => {
             </div>
 
             {/* Tarjeta 2: Acuerdo Tarifa Local (ARG / BRA) */}
-            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
               <div className="space-y-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 block">
                   Acuerdo Tarifa Local (ARG / BRA)
@@ -1018,13 +1018,13 @@ export const SupportToolsView: React.FC = () => {
             </div>
 
             {/* Tarjeta 3: Marcación LDI Carrier 171 */}
-            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
               <div className="space-y-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 block">
                   Marcación LDI Carrier 171 (17 Países)
                 </span>
-                <div className="bg-white border border-slate-200 rounded-lg p-2.5 flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-blue-700 truncate">
+                <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold text-slate-800 truncate">
                     171 + 0 + País + Ciudad + Teléfono
                   </span>
                   <CopyButton
@@ -1032,7 +1032,7 @@ export const SupportToolsView: React.FC = () => {
                     label="Copiar"
                     variant="secondary"
                     size="sm"
-                    className="shrink-0"
+                    className="shrink-0 bg-white border border-slate-200 text-slate-700 hover:border-slate-300"
                   />
                 </div>
               </div>
@@ -1066,7 +1066,10 @@ export const SupportToolsView: React.FC = () => {
                 <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg">
                   <button
                     type="button"
-                    onClick={() => setCountryGridFilter('all')}
+                    onClick={() => {
+                      setCountryGridFilter('all');
+                      setIsDirectoryOpen(true);
+                    }}
                     className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
                       countryGridFilter === 'all'
                         ? 'bg-white text-slate-900 shadow-2xs'
@@ -1077,7 +1080,10 @@ export const SupportToolsView: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCountryGridFilter('ldi')}
+                    onClick={() => {
+                      setCountryGridFilter('ldi');
+                      setIsDirectoryOpen(true);
+                    }}
                     className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
                       countryGridFilter === 'ldi'
                         ? 'bg-white text-blue-800 shadow-2xs'
@@ -1088,7 +1094,10 @@ export const SupportToolsView: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCountryGridFilter('local')}
+                    onClick={() => {
+                      setCountryGridFilter('local');
+                      setIsDirectoryOpen(true);
+                    }}
                     className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
                       countryGridFilter === 'local'
                         ? 'bg-white text-emerald-800 shadow-2xs'
@@ -1101,16 +1110,16 @@ export const SupportToolsView: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => setShowAllCountries(prev => !prev)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                  onClick={() => setIsDirectoryOpen(prev => !prev)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition cursor-pointer"
                 >
-                  <span>{showAllCountries ? 'Ocultar' : 'Ver países'}</span>
-                  {showAllCountries ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  <span>{isDirectoryOpen ? 'Ocultar' : 'Ver 51 países'}</span>
+                  {isDirectoryOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                 </button>
               </div>
             </div>
 
-            {showAllCountries && (
+            {isDirectoryOpen && (
               <div className="divide-y divide-slate-100">
                 {DIRECTORY_CONTINENTS.map(renderContinentRow)}
               </div>
