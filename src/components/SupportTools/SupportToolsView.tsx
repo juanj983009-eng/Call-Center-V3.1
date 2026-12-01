@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import supportCatalog from '../../data/supportCatalog.json';
 import { CopyButton } from '../common/CopyButton';
+import { useConsole } from '../../context/ConsoleContext';
 import {
   Calculator,
   Globe,
@@ -14,7 +15,8 @@ import {
   XCircle,
   ShieldCheck,
   Minus,
-  Plus
+  Plus,
+  ArrowRight
 } from 'lucide-react';
 
 const normalizeText = (value: string): string =>
@@ -152,17 +154,21 @@ const ROAMING_PLAN_TIERS: RoamingPlanTier[] = [
 ];
 
 type CountryGridFilter = 'all' | 'ldi' | 'local';
-type CreditCalcMode = 'discount' | 'full_plan';
+type CreditCalcMode = 'discount' | 'full_plan' | 'direct_diff';
 
 const DIRECTORY_CONTINENTS = ['América', 'Europa', 'Asia', 'Oceanía', 'África'] as const;
 const QUICK_DISCOUNT_PRESETS = [15, 20, 30, 50] as const;
 const MONTH_BASE_OPTIONS = [30, 31, 28, 29] as const;
+const CREDIT_NOTE_LIMIT = 7000;
 
 export const SupportToolsView: React.FC = () => {
+  const { setActiveTab } = useConsole();
+
   // --- Bloque 1: Calculadora de Crédito e Impugnación por Días ---
   const [calcMode, setCalcMode] = useState<CreditCalcMode>('discount');
   const [cargoFijoInput, setCargoFijoInput] = useState<string>('12990');
   const [discountPctInput, setDiscountPctInput] = useState<string>('30');
+  const [directDiffInput, setDirectDiffInput] = useState<string>('3000');
   const [daysInMonth, setDaysInMonth] = useState<number>(30);
   const [affectedDaysInput, setAffectedDaysInput] = useState<string>('8');
 
@@ -178,13 +184,20 @@ export const SupportToolsView: React.FC = () => {
   const creditCalc = useMemo(() => {
     const cargoFijo = Math.max(0, Number(cargoFijoInput) || 0);
     const discountPct = Math.min(100, Math.max(0, Number(discountPctInput) || 0));
+    const directDiff = Math.max(0, Number(directDiffInput) || 0);
     const affectedDays = Math.max(0, Number(affectedDaysInput) || 0);
 
-    const baseMensual =
-      calcMode === 'discount' ? cargoFijo * (discountPct / 100) : cargoFijo;
+    let baseMensual = cargoFijo;
+    if (calcMode === 'discount') {
+      baseMensual = cargoFijo * (discountPct / 100);
+    } else if (calcMode === 'direct_diff') {
+      baseMensual = directDiff;
+    }
+
     const valorDiario = daysInMonth > 0 ? baseMensual / daysInMonth : 0;
     const montoAjuste = Math.round(valorDiario * affectedDays);
-    const isDirectCreditNote = montoAjuste <= 7000;
+    const isDirectCreditNote = montoAjuste <= CREDIT_NOTE_LIMIT;
+    const thresholdPercent = Math.min(100, Math.round((montoAjuste / CREDIT_NOTE_LIMIT) * 100));
 
     const cargoFijoFormatted = cargoFijo.toLocaleString('es-CL');
     const baseMensualFormatted = Math.round(baseMensual).toLocaleString('es-CL');
@@ -198,9 +211,14 @@ export const SupportToolsView: React.FC = () => {
       ? `Se cursa Nota de Crédito en línea por $${montoAjusteFormatted} CLP (<= $7.000)`
       : `Se ingresa Caso de Impugnación BackOffice por $${montoAjusteFormatted} CLP (> $7.000, SLA 5 días hábiles)`;
 
+    const planReference =
+      calcMode === 'direct_diff'
+        ? `Diferencia mensual $${baseMensualFormatted}`
+        : `Plan $${cargoFijoFormatted} | Base mensual $${baseMensualFormatted}`;
+
     const crmNote = [
       '#AJUSTE #DESCUENTOSPYD #IMPUGNACION',
-      `- Cálculo: Plan $${cargoFijoFormatted} | Base mensual $${baseMensualFormatted} / ${daysInMonth} días = $${valorDiarioFormatted}/día x ${affectedDays} días = $${montoAjusteFormatted} CLP.`,
+      `- Cálculo: ${planReference} / ${daysInMonth} días = $${valorDiarioFormatted}/día x ${affectedDays} días = $${montoAjusteFormatted} CLP.`,
       `- Resolución: ${resolutionText}. Titular informado y conforme.`
     ].join('\n');
 
@@ -212,17 +230,27 @@ export const SupportToolsView: React.FC = () => {
       valorDiario,
       montoAjuste,
       isDirectCreditNote,
+      thresholdPercent,
       baseMensualFormatted,
       valorDiarioFormatted,
       montoAjusteFormatted,
       crmNote
     };
-  }, [calcMode, cargoFijoInput, discountPctInput, daysInMonth, affectedDaysInput]);
+  }, [calcMode, cargoFijoInput, discountPctInput, directDiffInput, daysInMonth, affectedDaysInput]);
 
   const handleStepAffectedDays = (delta: number) => {
     const current = Math.max(0, Number(affectedDaysInput) || 0);
     const next = Math.max(0, Math.min(31, current + delta));
     setAffectedDaysInput(String(next));
+  };
+
+  const handleDumpToNotes = () => {
+    try {
+      window.localStorage.setItem('claroconsult_draft_note', creditCalc.crmNote);
+    } catch {
+      // Ignora errores de almacenamiento en modo privado
+    }
+    setActiveTab('notas');
   };
 
   // --- Bloque 2: Lógica Roaming & LDI ---
@@ -353,6 +381,7 @@ export const SupportToolsView: React.FC = () => {
     setCalcMode('discount');
     setCargoFijoInput('12990');
     setDiscountPctInput('30');
+    setDirectDiffInput('3000');
     setDaysInMonth(30);
     setAffectedDaysInput('8');
     setCountryQuery('');
@@ -431,8 +460,8 @@ export const SupportToolsView: React.FC = () => {
 
   return (
     <div className="space-y-4 w-full">
-      {/* Top Bar [Alt+6] */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200/90 border-t-[3px] border-t-[#DA291C] px-3.5 py-2.5 rounded-xl shadow-sm">
+      {/* Cabecera unificada con el resto de módulos */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200/80 px-3.5 py-2.5 rounded-xl shadow-sm">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center text-[#DA291C]">
             <Calculator className="w-4 h-4" />
@@ -447,7 +476,7 @@ export const SupportToolsView: React.FC = () => {
               </span>
             </div>
             <span className="text-[11px] text-slate-500 font-medium">
-              Calculadora NC/Impugnación ($7.000) • Directorio Roaming 51 / LDI 171 • Protege tu Equipo y Asistencia Mascotas
+              Calculadora NC / Impugnación ($7.000) • Directorio Roaming 51 / LDI 171 • Protege tu Equipo (Estándar / Max)
             </span>
           </div>
         </div>
@@ -455,7 +484,7 @@ export const SupportToolsView: React.FC = () => {
         <button
           type="button"
           onClick={handleResetAll}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-300 shadow-2xs transition cursor-pointer active:scale-[0.98]"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 shadow-2xs transition cursor-pointer active:scale-[0.98]"
           title="Restablecer calculadora y buscador"
         >
           <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
@@ -466,15 +495,15 @@ export const SupportToolsView: React.FC = () => {
       {/* ===================================================================== */}
       {/* BLOQUE 1: CALCULADORA DE CRÉDITO E IMPUGNACIÓN POR DÍAS (REGLA DE 3)  */}
       {/* ===================================================================== */}
-      <section className="bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden">
-        <div className="bg-slate-50/80 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <section className="bg-white border border-slate-200/80 rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-slate-50 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Calculator className="w-4 h-4 text-[#DA291C]" />
-            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
               CALCULADORA DE CRÉDITO E IMPUGNACIÓN POR DÍAS (REGLA DE 3)
             </h2>
           </div>
-          <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+          <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">
             Tope Nota de Crédito en Línea: $7.000 CLP
           </span>
         </div>
@@ -482,56 +511,74 @@ export const SupportToolsView: React.FC = () => {
         <div className="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           {/* Columna Izquierda: Inputs de Cálculo (lg:col-span-6) */}
           <div className="lg:col-span-6 space-y-3.5 text-xs">
-            {/* Tipo de Cálculo */}
+            {/* Tipo de Cálculo: Control Segmentado Claro */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-                Tipo de Cálculo
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                TIPO DE CÁLCULO
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCalcMode('discount')}
-                  className={`px-3 py-2 rounded-lg border text-xs font-semibold text-left transition cursor-pointer ${
-                    calcMode === 'discount'
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  Descuento Prometido No Aplicado
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCalcMode('full_plan')}
-                  className={`px-3 py-2 rounded-lg border text-xs font-semibold text-left transition cursor-pointer ${
-                    calcMode === 'full_plan'
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  Días Sin Servicio / Cobro Indebido
-                </button>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg">
+                {(
+                  [
+                    { id: 'discount', label: 'Descuento No Aplicado (%)' },
+                    { id: 'full_plan', label: 'Días Sin Servicio' },
+                    { id: 'direct_diff', label: 'Diferencia Directa ($)' }
+                  ] as const
+                ).map(tab => {
+                  const isActive = calcMode === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setCalcMode(tab.id)}
+                      className={`px-2.5 py-1.5 rounded-md text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                        isActive
+                          ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-semibold'
+                          : 'text-slate-600 hover:text-slate-900 font-medium'
+                      }`}
+                    >
+                      {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#DA291C] shrink-0" />}
+                      <span className="truncate">{tab.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Cargo Fijo Mensual + Porcentaje de Descuento */}
+            {/* Cargo Fijo / Diferencia + Porcentaje de Descuento */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-                  Cargo Fijo Mensual Plan ($ CLP)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={cargoFijoInput}
-                  onChange={e => setCargoFijoInput(e.target.value)}
-                  placeholder="12990"
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-blue-600 focus:outline-none tabular-nums"
-                />
-              </div>
+              {calcMode === 'direct_diff' ? (
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                    Diferencia Mensual a Ajustar ($ CLP)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={directDiffInput}
+                    onChange={e => setDirectDiffInput(e.target.value)}
+                    placeholder="3000"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:border-[#DA291C] focus:outline-none tabular-nums"
+                  />
+                </div>
+              ) : (
+                <div className={`space-y-1.5 ${calcMode === 'full_plan' ? 'sm:col-span-2' : ''}`}>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                    Cargo Fijo Mensual Plan ($ CLP)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={cargoFijoInput}
+                    onChange={e => setCargoFijoInput(e.target.value)}
+                    placeholder="12990"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:border-[#DA291C] focus:outline-none tabular-nums"
+                  />
+                </div>
+              )}
 
               {calcMode === 'discount' && (
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                     Porcentaje de Descuento (%)
                   </label>
                   <div className="flex items-center gap-1.5">
@@ -542,10 +589,10 @@ export const SupportToolsView: React.FC = () => {
                           key={pct}
                           type="button"
                           onClick={() => setDiscountPctInput(String(pct))}
-                          className={`px-2 py-2 rounded-lg text-[11px] font-mono font-bold border transition cursor-pointer ${
+                          className={`px-2 py-2 rounded-lg text-[11px] font-mono border transition cursor-pointer ${
                             isActive
-                              ? 'bg-[#DA291C] text-white border-[#DA291C]'
-                              : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                              ? 'bg-red-50 text-[#DA291C] border-red-200 font-semibold'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 font-medium'
                           }`}
                         >
                           {pct}%
@@ -558,7 +605,7 @@ export const SupportToolsView: React.FC = () => {
                       max={100}
                       value={discountPctInput}
                       onChange={e => setDiscountPctInput(e.target.value)}
-                      className="w-16 bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs font-mono font-bold text-slate-900 text-center focus:border-blue-600 focus:outline-none tabular-nums"
+                      className="w-16 bg-white border border-slate-200 rounded-lg px-2 py-2 text-xs font-mono font-bold text-slate-800 text-center focus:border-[#DA291C] focus:outline-none tabular-nums"
                     />
                   </div>
                 </div>
@@ -568,36 +615,39 @@ export const SupportToolsView: React.FC = () => {
             {/* Días del Mes Base + Días Afectados */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                   Días del Mes Base
                 </label>
                 <div className="grid grid-cols-4 gap-1.5">
-                  {MONTH_BASE_OPTIONS.map(days => (
-                    <button
-                      key={days}
-                      type="button"
-                      onClick={() => setDaysInMonth(days)}
-                      className={`py-2 rounded-lg text-[11px] font-mono font-bold border transition cursor-pointer ${
-                        daysInMonth === days
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {days}d
-                    </button>
-                  ))}
+                  {MONTH_BASE_OPTIONS.map(days => {
+                    const isActive = daysInMonth === days;
+                    return (
+                      <button
+                        key={days}
+                        type="button"
+                        onClick={() => setDaysInMonth(days)}
+                        className={`py-2 rounded-lg text-[11px] font-mono border transition cursor-pointer ${
+                          isActive
+                            ? 'bg-red-50 text-[#DA291C] border-red-200 font-semibold'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 font-medium'
+                        }`}
+                      >
+                        {days}d
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                   Días Afectados / Sin Descuento
                 </label>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => handleStepAffectedDays(-1)}
-                    className="w-9 h-9 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer active:scale-95"
+                    className="w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 cursor-pointer active:scale-95"
                     title="Restar 1 día"
                   >
                     <Minus className="w-3.5 h-3.5" />
@@ -608,12 +658,12 @@ export const SupportToolsView: React.FC = () => {
                     max={31}
                     value={affectedDaysInput}
                     onChange={e => setAffectedDaysInput(e.target.value)}
-                    className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 text-center focus:border-blue-600 focus:outline-none tabular-nums"
+                    className="flex-1 bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-800 text-center focus:border-[#DA291C] focus:outline-none tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => handleStepAffectedDays(1)}
-                    className="w-9 h-9 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer active:scale-95"
+                    className="w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 cursor-pointer active:scale-95"
                     title="Sumar 1 día"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -623,20 +673,20 @@ export const SupportToolsView: React.FC = () => {
             </div>
           </div>
 
-          {/* Columna Derecha: Veredicto y Nota CRM One (lg:col-span-6) */}
-          <div className="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5">
+          {/* Columna Derecha: Panel de Resultado Claro y Escaneable (lg:col-span-6) */}
+          <div className="lg:col-span-6 bg-white border border-slate-200/80 rounded-xl p-4 flex flex-col justify-between gap-3.5">
             <div className="space-y-3">
               {/* Veredicto Visual Inmediato */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {creditCalc.isDirectCreditNote ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                     APLICA NOTA DE CRÉDITO EN LÍNEA (CRM ONE)
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-red-100 text-[#DA291C] border border-red-300">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-red-50 text-[#DA291C] border border-red-200">
                     <AlertTriangle className="w-3.5 h-3.5 text-[#DA291C]" />
-                    SUPERA TOPE $7.000 — INGRESAR CASO DE IMPUGNACIÓN (BACKOFFICE)
+                    SUPERA TOPE $7.000 — CASO IMPUGNACIÓN (BACKOFFICE)
                   </span>
                 )}
 
@@ -645,28 +695,80 @@ export const SupportToolsView: React.FC = () => {
                 </span>
               </div>
 
-              {/* Ruta operativa */}
-              <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono text-slate-700">
+              {/* 3 Micro-tarjetas de Desglose */}
+              <div className="grid grid-cols-3 gap-2">
+                <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">
+                    Base Mensual
+                  </span>
+                  <span className="font-mono text-sm font-bold text-slate-800 tabular-nums">
+                    ${creditCalc.baseMensualFormatted}
+                  </span>
+                </div>
+
+                <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">
+                    Valor Diario (÷ {daysInMonth}d)
+                  </span>
+                  <span className="font-mono text-sm font-bold text-slate-800 tabular-nums">
+                    ${creditCalc.valorDiarioFormatted} / día
+                  </span>
+                </div>
+
+                <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">
+                    Días Calculados
+                  </span>
+                  <span className="font-mono text-sm font-bold text-slate-800 tabular-nums">
+                    {creditCalc.affectedDays} días
+                  </span>
+                </div>
+              </div>
+
+              {/* Barra de Umbral Visual ($7.000 CLP) */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-600 font-medium">
+                    {creditCalc.isDirectCreditNote
+                      ? 'Dentro del tope NC en Línea CRM One'
+                      : 'Excede tope $7.000 — Derivar a BackOffice'}
+                  </span>
+                  <span className="font-mono font-semibold text-slate-700 tabular-nums">
+                    ${creditCalc.montoAjusteFormatted} / $7.000
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80">
+                  <div
+                    className={`h-full transition-all duration-200 ${
+                      creditCalc.isDirectCreditNote ? 'bg-emerald-500' : 'bg-[#DA291C]'
+                    }`}
+                    style={{ width: `${creditCalc.thresholdPercent}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Ruta de Sistema Limpia */}
+              <div className="bg-slate-50 border border-slate-200 text-slate-700 font-mono text-xs px-3 py-2 rounded-lg">
                 <strong className="text-slate-900">Ruta: </strong>
                 {creditCalc.isDirectCreditNote
                   ? 'CRM One -> Cargo de Crédito -> Motivo: Corrige monto facturado'
                   : 'CRM One -> Caso Disputa AMDOCS (SLA: 5 días hábiles)'}
               </div>
-
-              {/* Desglose matemático paso a paso */}
-              <div className="bg-slate-900 text-slate-100 rounded-lg px-3.5 py-2.5 font-mono text-xs tabular-nums">
-                ${creditCalc.baseMensualFormatted} / {daysInMonth} días = ${creditCalc.valorDiarioFormatted}/día × {creditCalc.affectedDays} días ={' '}
-                <strong className="text-emerald-400">${creditCalc.montoAjusteFormatted}</strong>
-              </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-slate-500">
-                Plantilla lista para pegar en CRM One
-              </span>
+            <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleDumpToNotes}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition cursor-pointer active:scale-[0.98]"
+              >
+                <span>Volcar a Notas</span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
               <CopyButton
                 textToCopy={creditCalc.crmNote}
-                label="Copiar Nota de Ajuste / Impugnación"
+                label="Copiar Nota CRM One"
                 copiedLabel="Nota Copiada"
                 variant="primary"
                 size="sm"
@@ -679,11 +781,11 @@ export const SupportToolsView: React.FC = () => {
       {/* ===================================================================== */}
       {/* BLOQUE 2: DIRECTORIO DE PAÍSES ROAMING (51) Y LDI CARRIER 171 (17)    */}
       {/* ===================================================================== */}
-      <section className="bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden">
-        <div className="bg-slate-50/80 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <section className="bg-white border border-slate-200/80 rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-slate-50 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Globe className="w-4 h-4 text-[#DA291C]" />
-            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
               BUSCADOR DE COBERTURA ROAMING ({supportCatalog.roaming.totalCountries} PAÍSES) Y LDI CARRIER {supportCatalog.ldi.carrier} ({supportCatalog.ldi.totalCountries} PAÍSES)
             </h2>
           </div>
@@ -702,7 +804,7 @@ export const SupportToolsView: React.FC = () => {
                   setSelectedOverrideCountry(null);
                 }}
                 placeholder="Buscar país, ciudad o prefijo (ej. Argentina, Miami, +54, +34, Cancún, Bolivia, Japón...)"
-                className="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none transition-all"
+                className="w-full bg-white border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-[#DA291C] focus:ring-2 focus:ring-[#DA291C]/10 focus:outline-none transition-all"
               />
             </div>
 
@@ -721,10 +823,10 @@ export const SupportToolsView: React.FC = () => {
                       key={country}
                       type="button"
                       onClick={() => handleSelectCountryFromList(country, false)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer active:scale-[0.98] ${
+                      className={`px-2.5 py-1 rounded-lg text-[11px] border transition cursor-pointer active:scale-[0.98] ${
                         isActive
-                          ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                          : 'bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border-slate-200'
+                          ? 'bg-red-50 text-[#DA291C] border-red-200 font-semibold'
+                          : 'bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border-slate-200 font-medium'
                       }`}
                     >
                       {country}
@@ -741,8 +843,8 @@ export const SupportToolsView: React.FC = () => {
                 }}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-dashed transition cursor-pointer active:scale-[0.98] ${
                   activeNormalizedQuery === 'bolivia' || activeNormalizedQuery === '+591'
-                    ? 'bg-[#DA291C] text-white border-[#DA291C] shadow-xs'
-                    : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-400'
+                    ? 'bg-red-50 text-[#DA291C] border-red-300'
+                    : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'
                 }`}
               >
                 Probar No Cubierto (Bolivia)
@@ -760,8 +862,8 @@ export const SupportToolsView: React.FC = () => {
                   onClick={() => setSelectedOverrideCountry(item.name)}
                   className={`px-2 py-0.5 rounded-md text-[11px] font-medium border transition cursor-pointer ${
                     searchResult.matchedCountry?.name === item.name
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                      ? 'bg-red-50 text-[#DA291C] border-red-200 font-semibold'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
                   {item.name}
@@ -774,10 +876,10 @@ export const SupportToolsView: React.FC = () => {
           {searchResult && (
             <div
               ref={resultCardRef}
-              className={`border-2 rounded-xl p-4 space-y-3 ${
+              className={`border rounded-xl p-4 space-y-3 ${
                 searchResult.isRoaming
-                  ? 'bg-slate-50 border-slate-300'
-                  : 'bg-red-50/50 border-red-300'
+                  ? 'bg-slate-50 border-slate-200'
+                  : 'bg-red-50/40 border-red-200'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
@@ -806,7 +908,7 @@ export const SupportToolsView: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {searchResult.isRoaming ? (
-                  <div className="bg-emerald-50 border border-emerald-300 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-emerald-900">
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-emerald-900">
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
                     <span>
                       INCLUIDO EN ROAMING — Plan {activePlanTier.label}:{' '}
@@ -814,14 +916,14 @@ export const SupportToolsView: React.FC = () => {
                     </span>
                   </div>
                 ) : (
-                  <div className="bg-amber-50 border border-amber-300 rounded-lg px-3.5 py-2.5 flex items-start gap-2 text-xs font-bold text-amber-950">
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5 flex items-start gap-2 text-xs font-bold text-amber-950">
                     <AlertTriangle className="w-4 h-4 shrink-0 text-[#DA291C] mt-0.5" />
                     <span>NO INCLUIDO EN PLAN — Requiere compra de Bolsa Roaming (evitar tráfico a granel por MB)</span>
                   </div>
                 )}
 
                 {searchResult.isLdi ? (
-                  <div className="bg-blue-50 border border-blue-300 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-blue-900">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-blue-900">
                     <PhoneCall className="w-4 h-4 shrink-0 text-blue-700" />
                     <span>INCLUIDO EN MINUTOS LDI 171</span>
                   </div>
@@ -834,10 +936,10 @@ export const SupportToolsView: React.FC = () => {
               </div>
 
               {searchResult.isLocalRate && (
-                <div className="bg-slate-900 text-white px-4 py-3 rounded-lg border border-slate-800 flex items-start gap-2.5 shadow-xs">
-                  <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-950 px-4 py-3 rounded-lg flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                   <div className="text-xs leading-relaxed">
-                    <strong className="font-bold uppercase tracking-wide text-amber-300">
+                    <strong className="font-bold uppercase tracking-wide text-emerald-900">
                       ACUERDO TARIFA LOCAL:
                     </strong>{' '}
                     No descuenta bolsa Roaming; usa datos, minutos y SMS del plan nacional.
@@ -850,9 +952,9 @@ export const SupportToolsView: React.FC = () => {
           {/* 3 Tarjetas de Reglas */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch text-xs">
             {/* Tarjeta 1: Cuotas Roaming por Plan */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 block">
                   Cuotas Roaming por Plan (Clic para aplicar)
                 </span>
                 <p className="text-[11px] text-slate-500">
@@ -870,14 +972,14 @@ export const SupportToolsView: React.FC = () => {
                       onClick={() => setSelectedPlanTierId(tier.id)}
                       className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg border text-xs transition cursor-pointer ${
                         isActiveTier
-                          ? 'bg-slate-900 text-white border-slate-900 font-bold shadow-2xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 font-medium'
+                          ? 'bg-red-50 text-[#DA291C] border-red-200 font-semibold'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 font-medium'
                       }`}
                     >
                       <span>{tier.label}</span>
                       <span
                         className={`font-mono text-[11px] ${
-                          isActiveTier ? 'text-emerald-300 font-bold' : 'text-blue-700 font-semibold'
+                          isActiveTier ? 'text-[#DA291C] font-bold' : 'text-blue-700 font-semibold'
                         }`}
                       >
                         {tier.quota}
@@ -889,9 +991,9 @@ export const SupportToolsView: React.FC = () => {
             </div>
 
             {/* Tarjeta 2: Acuerdo Tarifa Local (ARG / BRA) */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
               <div className="space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 block">
                   Acuerdo Tarifa Local (ARG / BRA)
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -900,7 +1002,7 @@ export const SupportToolsView: React.FC = () => {
                       key={country}
                       type="button"
                       onClick={() => handleSelectCountryFromList(country, true)}
-                      className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 transition cursor-pointer"
+                      className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer"
                     >
                       {country}
                     </button>
@@ -916,13 +1018,13 @@ export const SupportToolsView: React.FC = () => {
             </div>
 
             {/* Tarjeta 3: Marcación LDI Carrier 171 */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
               <div className="space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 block">
                   Marcación LDI Carrier 171 (17 Países)
                 </span>
-                <div className="bg-slate-900 text-white rounded-lg p-2.5 flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-blue-200 truncate">
+                <div className="bg-white border border-slate-200 rounded-lg p-2.5 flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-semibold text-blue-700 truncate">
                     171 + 0 + País + Ciudad + Teléfono
                   </span>
                   <CopyButton
@@ -1020,15 +1122,15 @@ export const SupportToolsView: React.FC = () => {
       {/* ===================================================================== */}
       {/* BLOQUE 3: COMPARATIVA OFICIAL PROTEGE TU EQUIPO (ESTÁNDAR VS. MAX)    */}
       {/* ===================================================================== */}
-      <section className="bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden">
-        <div className="bg-slate-50/80 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <section className="bg-white border border-slate-200/80 rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-slate-50 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#DA291C]" />
-            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
               COMPARATIVA OFICIAL PROTEGE TU EQUIPO (ESTÁNDAR VS. MAX)
             </h2>
           </div>
-          <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+          <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">
             Actualizado {supportCatalog.protegeTuEquipo.updatedAt} • {supportCatalog.protegeTuEquipo.administrator}
           </span>
         </div>
@@ -1037,16 +1139,16 @@ export const SupportToolsView: React.FC = () => {
           {/* Comparativa en 2 Columnas: Estándar vs. Max */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
             {/* Tarjeta 1 — Plan Estándar */}
-            <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3 shadow-2xs">
+            <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex flex-col justify-between gap-3">
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0" />
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-bold text-slate-800">
                       {supportCatalog.protegeTuEquipo.plans.estandar.name}
                     </h3>
                   </div>
-                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-200">
+                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">
                     {supportCatalog.protegeTuEquipo.plans.estandar.priceRange}
                   </span>
                 </div>
@@ -1077,22 +1179,22 @@ export const SupportToolsView: React.FC = () => {
             </div>
 
             {/* Tarjeta 2 — Plan Max */}
-            <div className="bg-blue-50/25 border-2 border-blue-200 rounded-xl p-4 flex flex-col justify-between gap-3 shadow-2xs">
+            <div className="bg-slate-50/60 border border-blue-200 rounded-xl p-4 flex flex-col justify-between gap-3">
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-2.5">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-bold text-slate-800">
                       {supportCatalog.protegeTuEquipo.plans.max.name}
                     </h3>
                   </div>
-                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-blue-900 text-white">
+                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
                     {supportCatalog.protegeTuEquipo.plans.max.priceRange}
                   </span>
                 </div>
 
                 <div className="space-y-2 leading-relaxed">
-                  <div className="bg-emerald-50/80 border border-emerald-300 rounded-lg p-2.5 text-slate-800">
+                  <div className="bg-emerald-50/80 border border-emerald-200 rounded-lg p-2.5 text-slate-800">
                     <strong className="text-emerald-900 uppercase text-[10px] tracking-wider block mb-0.5">
                       Cubre
                     </strong>
@@ -1121,10 +1223,10 @@ export const SupportToolsView: React.FC = () => {
           </div>
 
           {/* Barra Inferior de Reglas Operativas + 2 Botones CRM One */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+          <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px]">
-              <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5">
-                <span className="font-bold uppercase tracking-wider text-slate-900 text-[10px] block">
+              <div className="bg-white border border-slate-200/80 rounded-lg p-2.5 space-y-0.5">
+                <span className="font-bold uppercase tracking-wider text-slate-800 text-[10px] block">
                   Prima
                 </span>
                 <p className="text-slate-700 leading-snug">
@@ -1132,8 +1234,8 @@ export const SupportToolsView: React.FC = () => {
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5">
-                <span className="font-bold uppercase tracking-wider text-slate-900 text-[10px] block">
+              <div className="bg-white border border-slate-200/80 rounded-lg p-2.5 space-y-0.5">
+                <span className="font-bold uppercase tracking-wider text-slate-800 text-[10px] block">
                   Requisitos
                 </span>
                 <p className="text-slate-700 leading-snug">
@@ -1141,8 +1243,8 @@ export const SupportToolsView: React.FC = () => {
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5">
-                <span className="font-bold uppercase tracking-wider text-slate-900 text-[10px] block">
+              <div className="bg-white border border-slate-200/80 rounded-lg p-2.5 space-y-0.5">
+                <span className="font-bold uppercase tracking-wider text-slate-800 text-[10px] block">
                   Activación
                 </span>
                 <p className="text-slate-700 leading-snug">
@@ -1150,7 +1252,7 @@ export const SupportToolsView: React.FC = () => {
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5">
+              <div className="bg-white border border-slate-200/80 rounded-lg p-2.5 space-y-0.5">
                 <span className="font-bold uppercase tracking-wider text-[#DA291C] text-[10px] block">
                   Baja
                 </span>
@@ -1160,7 +1262,7 @@ export const SupportToolsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] text-slate-500">
                 Validación siniestros: CRM One -&gt; <span className="font-mono font-semibold text-slate-700">Reporte Cambios IMEI por Siniestro</span>
               </span>
