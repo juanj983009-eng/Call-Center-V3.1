@@ -4,6 +4,7 @@ import { Check, Copy } from 'lucide-react';
 interface CopyButtonProps {
   textToCopy: string;
   label?: string;
+  copiedLabel?: string;
   className?: string;
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   size?: 'sm' | 'md';
@@ -12,6 +13,7 @@ interface CopyButtonProps {
 export const CopyButton: React.FC<CopyButtonProps> = ({
   textToCopy,
   label = 'Copiar',
+  copiedLabel = 'Copiado',
   className = '',
   variant = 'secondary',
   size = 'sm'
@@ -61,7 +63,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
       {copied ? (
         <>
           <Check className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Copiado</span>
+          <span>{copiedLabel}</span>
         </>
       ) : (
         <>

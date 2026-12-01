@@ -1087,58 +1087,117 @@ export const SupportToolsView: React.FC = () => {
       </section>
 
       {/* ===================================================================== */}
-      {/* BLOQUE 3: TARJETA OPERATIVA: PROTEGE TU EQUIPO (ASURION)              */}
+      {/* BLOQUE 3: GUÍA OPERATIVA: PROTEGE TU EQUIPO (ASURION)                 */}
       {/* ===================================================================== */}
       <section className="bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden">
-        <div className="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-slate-50/80 border-b border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <h2 className="text-xs font-bold uppercase tracking-wider">
-              Guía Operativa: Protege tu Equipo ({supportCatalog.protegeTuEquipo.administrator})
+            <ShieldCheck className="w-4 h-4 text-[#DA291C]" />
+            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+              GUÍA OPERATIVA: PROTEGE TU EQUIPO (ASURION)
             </h2>
           </div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-slate-200 border border-white/15">
-            {supportCatalog.protegeTuEquipo.coverageStart}
+          <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+            Cobertura activa desde firma de contrato
           </span>
         </div>
 
-        <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
-          {/* Canal de Baja */}
-          <div className="bg-red-50/70 border border-red-200 rounded-xl p-3.5 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[#DA291C] font-bold uppercase text-[11px] tracking-wider">
-              <Building2 className="w-4 h-4 shrink-0" />
-              <span>Canal de Baja Obligatorio</span>
+        <div className="p-4 grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch text-xs">
+          {/* Tarjeta 1 — Solicitud de Baja (Seguro / Claro Up) */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5 shadow-2xs">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-slate-900 font-bold text-xs">
+                  <Building2 className="w-4 h-4 text-[#DA291C] shrink-0" />
+                  <span>Solicitud de Baja (Seguro / Claro Up)</span>
+                </div>
+              </div>
+              <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-red-50 text-[#DA291C] border border-red-200">
+                SIN ATRIBUCIÓN EN CALL CENTER N0
+              </span>
+              <p className="text-slate-700 leading-relaxed">
+                Derivación obligatoria a Sucursal Presencial de Claro Chile (ni N0 ni Canales Digitales cursan bajas de seguros de equipo ni contratos Claro Up).
+              </p>
             </div>
-            <p className="text-slate-800 leading-relaxed font-medium">
-              {supportCatalog.protegeTuEquipo.cancellationChannel}
-            </p>
+
+            <div className="pt-2.5 border-t border-slate-100">
+              <CopyButton
+                textToCopy={`#DERIVACIONSUCURSAL #PROTEGETUEQUIPO\n- Solicitud: Cliente solicita baja de seguro Protege tu Equipo / contrato Claro Up.\n- Gestión: Se informa que la baja o modificación de pólizas de equipo y contratos Claro Up se gestiona exclusivamente de forma presencial en Sucursal Claro con cédula de identidad vigente. Titular informado.`}
+                label="Copiar Nota Derivación Sucursal"
+                copiedLabel="Nota Copiada"
+                variant="primary"
+                size="sm"
+                className="w-full"
+              />
+            </div>
           </div>
 
-          {/* Validación Siniestro */}
-          <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-blue-800 font-bold uppercase text-[11px] tracking-wider">
-              <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Validación de Siniestro (IMEI)</span>
+          {/* Tarjeta 2 — Siniestro / Reposición de Equipo (Asurion) */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5 shadow-2xs">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-slate-900 font-bold text-xs">
+                  <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
+                  <span>Siniestro / Reposición de Equipo (Asurion)</span>
+                </div>
+              </div>
+              <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
+                VALIDACIÓN EN CRM ONE
+              </span>
+              <div className="space-y-1.5 text-slate-700 leading-relaxed">
+                <p>
+                  1. Validar cambio de IMEI por siniestro en CRM One -&gt; <strong className="text-slate-900">&quot;Reporte Cambios IMEI por Siniestro&quot;</strong>.
+                </p>
+                <p>
+                  2. Póliza y cálculo de deducible administrados directamente por Asurion (remitir al cliente a su póliza o a <span className="font-mono text-[11px] text-blue-800 font-semibold">clarochile.cl/personas/protege-tu-equipo</span>).
+                </p>
+              </div>
             </div>
-            <p className="text-slate-800 leading-relaxed">
-              {supportCatalog.protegeTuEquipo.imeiValidation}
-            </p>
-            <p className="text-[11px] text-slate-600 pt-1 border-t border-blue-200/70">
-              {supportCatalog.protegeTuEquipo.deductibleNote}
-            </p>
+
+            <div className="pt-2.5 border-t border-slate-100">
+              <CopyButton
+                textToCopy={`#CONSULTASEGURO #ASURION #IMEI\n- Solicitud: Cliente consulta por cobertura / reposición de equipo Protege tu Equipo (Asurion).\n- Gestión: Se revisa historial en CRM One (Reporte Cambios IMEI por Siniestro) y se orienta al titular sobre gestión de póliza y deducible directamente con Asurion. Titular conforme.`}
+                label="Copiar Nota Consulta Siniestro"
+                copiedLabel="Nota Copiada"
+                variant="secondary"
+                size="sm"
+                className="w-full"
+              />
+            </div>
           </div>
 
-          {/* Exclusiones */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-slate-800 font-bold uppercase text-[11px] tracking-wider">
-              <FileWarning className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Exclusiones y Claro Up</span>
+          {/* Tarjeta 3 — Exclusiones y Reglas Claro Up */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5 shadow-2xs">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-slate-900 font-bold text-xs">
+                  <FileWarning className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>Exclusiones y Reglas Claro Up</span>
+                </div>
+              </div>
+              <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300">
+                RESTRICCIONES DE COBERTURA
+              </span>
+              <ul className="space-y-1.5 pl-4 list-disc text-slate-700 leading-relaxed">
+                <li>
+                  <strong className="text-slate-900">Garantía / DOA:</strong> No cubre fallas de fábrica ni cambios por servicio técnico de garantía o DOA.
+                </li>
+                <li>
+                  <strong className="text-slate-900">Entrega Claro Up:</strong> Para renovación anticipada, el equipo debe estar 100% funcional, con piezas originales y sin intervenciones de software o personalización.
+                </li>
+              </ul>
             </div>
-            <ul className="space-y-1.5 pl-4 list-disc text-slate-700 leading-relaxed">
-              {supportCatalog.protegeTuEquipo.exclusions.map((excl, idx) => (
-                <li key={idx}>{excl}</li>
-              ))}
-            </ul>
+
+            <div className="pt-2.5 border-t border-slate-100">
+              <CopyButton
+                textToCopy={`#PROTEGETUEQUIPO #CLAROUP\n- Solicitud: Cliente consulta por cobertura de falla técnica / condiciones de entrega Claro Up.\n- Gestión: Se informa que la póliza no cubre garantía técnica ni DOA; para renovación anticipada Claro Up el equipo debe entregarse 100% funcional, con piezas originales y sin intervenciones de software o personalización. Titular informado.`}
+                label="Copiar Nota Exclusión / Claro Up"
+                copiedLabel="Nota Copiada"
+                variant="secondary"
+                size="sm"
+                className="w-full"
+              />
+            </div>
           </div>
         </div>
       </section>
